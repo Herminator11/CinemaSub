@@ -1,0 +1,31 @@
+# Gradle build output and local cache
+.gradle/
+build/
+**/build/
+
+# Android Studio and IntelliJ local configuration
+.idea/
+*.iml
+local.properties
+
+# Kotlin compiler state
+.kotlin/
+
+# Android packaging and profiling artifacts
+*.apk
+*.aab
+*.ap_
+*.hprof
+
+# Keystores, signing credentials, and environment secrets
+*.jks
+*.keystore
+*.pem
+*.p12
+*.properties.local
+.env
+.env.*
+
+# OS files
+.DS_Store
+Thumbs.db
