@@ -7,6 +7,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -195,6 +196,7 @@ private fun PlayerContent(
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun PlayerControls(state: com.cinemasub.player.PlayerState, file: SubtitleFileEntity, locked: Boolean, onBack: () -> Unit, onToggleLock: () -> Unit, onJump: (Long) -> Unit, onToggle: () -> Unit, onSeek: (Long) -> Unit, onOffset: (Long) -> Unit, onSpeed: (Float) -> Unit, onFont: (Int) -> Unit, onKeep: (Boolean) -> Unit) {
     Box(Modifier.fillMaxSize()) { Column(Modifier.fillMaxWidth().align(Alignment.BottomCenter).background(Color(0xCC101010)).padding(16.dp)) {
