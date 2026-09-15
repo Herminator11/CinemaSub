@@ -4,7 +4,7 @@
         android:label="CinemaSub"
         android:supportsRtl="true"
         android:theme="@style/Theme.CinemaSub">
-        <activity android:name=".MainActivity" android:screenOrientation="portrait" android:exported="true">
+        <activity android:name=".MainActivity" android:screenOrientation="unspecified" android:configChanges="orientation|screenSize" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />

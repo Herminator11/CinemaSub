@@ -18,4 +18,8 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
         repository.import(uri).onFailure { onError(it.message ?: "Import fehlgeschlagen.") }
     }
     fun delete(id: String) = viewModelScope.launch { repository.delete(id) }
+    fun rename(file: SubtitleFileEntity, name: String) = viewModelScope.launch {
+        val cleanedName = name.trim()
+        if (cleanedName.isNotEmpty()) repository.save(file.copy(name = cleanedName))
+    }
 }

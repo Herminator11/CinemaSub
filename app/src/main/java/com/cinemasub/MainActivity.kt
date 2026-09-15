@@ -5,6 +5,7 @@ import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -26,6 +27,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material.icons.filled.Pause
@@ -42,8 +45,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
+import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.material3.SwipeToDismissBoxValue
+import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.Composable
@@ -84,14 +91,39 @@ private sealed interface Screen { data object Library : Screen; data class Playe
 @Composable
 private fun CinemaSubApp() {
     var screen by remember { mutableStateOf<Screen>(Screen.Library) }
+    val playerViewModel: PlayerViewModel = viewModel()
+    val playerState by playerViewModel.state.collectAsState()
+    LaunchedEffect(playerState.playing) {
+        while (playerState.playing) {
+            playerViewModel.tick(System.nanoTime())
+            delay(33)
+        }
+    }
     when (val current = screen) {
-        Screen.Library -> LibraryScreen(onOpen = { screen = Screen.Player(it) })
-        is Screen.Player -> PlayerScreen(current.fileId, onBack = { screen = Screen.Library })
+        Screen.Library -> LibraryScreen(
+            onOpen = { screen = Screen.Player(it) },
+            activePlayer = playerState.file?.let { activeFile ->
+                { screen = Screen.Player(activeFile.id) }
+            },
+            playerState = playerState,
+            onTogglePlayback = { playerViewModel.toggle(System.nanoTime()) }
+        )
+        is Screen.Player -> PlayerScreen(
+            current.fileId,
+            onBack = { screen = Screen.Library },
+            viewModel = playerViewModel
+        )
     }
 }
 
 @Composable
-private fun LibraryScreen(onOpen: (String) -> Unit, viewModel: LibraryViewModel = viewModel()) {
+private fun LibraryScreen(
+    onOpen: (String) -> Unit,
+    activePlayer: (() -> Unit)?,
+    playerState: com.cinemasub.player.PlayerState,
+    onTogglePlayback: () -> Unit,
+    viewModel: LibraryViewModel = viewModel()
+) {
     val files by viewModel.files.collectAsState()
     var error by remember { mutableStateOf<String?>(null) }
     val picker = androidx.activity.compose.rememberLauncherForActivityResult(
@@ -107,30 +139,94 @@ private fun LibraryScreen(onOpen: (String) -> Unit, viewModel: LibraryViewModel 
             }
             error?.let { Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(top = 12.dp)) }
             Spacer(Modifier.height(20.dp))
-            if (files.isEmpty()) EmptyLibrary() else LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                items(files, key = { it.id }) { file -> SubtitleFileCard(file, onOpen, { viewModel.delete(file.id) }) }
+            if (files.isEmpty()) EmptyLibrary(Modifier.weight(1f)) else LazyColumn(
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier.weight(1f)
+            ) {
+                items(files, key = { it.id }) { file ->
+                    SubtitleFileCard(
+                        file = file,
+                        onOpen = onOpen,
+                        onRename = { viewModel.rename(file, it) },
+                        onDelete = { viewModel.delete(file.id) }
+                    )
+                }
+            }
+            if (playerState.file != null && activePlayer != null) {
+                MiniPlayer(playerState, onOpen = activePlayer, onTogglePlayback = onTogglePlayback)
             }
         }
     }
 }
 
 @Composable
-private fun EmptyLibrary() = Box(Modifier.fillMaxSize().padding(bottom = 100.dp), contentAlignment = Alignment.Center) {
+private fun EmptyLibrary(modifier: Modifier = Modifier) = Box(modifier.fillMaxWidth().padding(bottom = 100.dp), contentAlignment = Alignment.Center) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Text("Noch keine Untertiteldateien", color = Color.White, fontWeight = FontWeight.SemiBold)
         Text("Importiere eine .srt-Datei, um den Kino-Modus zu starten.", color = Color(0xFFBDBDBD), textAlign = TextAlign.Center, modifier = Modifier.padding(top = 8.dp))
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun SubtitleFileCard(file: SubtitleFileEntity, onOpen: (String) -> Unit, onDelete: () -> Unit) {
-    Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF202020)), onClick = { onOpen(file.id) }) {
+private fun SubtitleFileCard(
+    file: SubtitleFileEntity,
+    onOpen: (String) -> Unit,
+    onRename: (String) -> Unit,
+    onDelete: () -> Unit
+) {
+    var editing by remember(file.id) { mutableStateOf(false) }
+    var editedName by remember(file.id, file.name) { mutableStateOf(file.name) }
+    val dismissState = rememberSwipeToDismissBoxState(confirmValueChange = { value ->
+        if (value == SwipeToDismissBoxValue.EndToStart) {
+            onDelete()
+            false
+        } else false
+    })
+    SwipeToDismissBox(
+        state = dismissState,
+        backgroundContent = {
+            Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.error).padding(horizontal = 20.dp), contentAlignment = Alignment.CenterEnd) {
+                Icon(Icons.Default.Delete, contentDescription = "Titel löschen", tint = Color.White)
+            }
+        },
+        enableDismissFromStartToEnd = false
+    ) {
+    Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF202020)), onClick = { if (!editing) onOpen(file.id) }) {
         Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text(file.name, color = Color.White, fontWeight = FontWeight.SemiBold)
+                if (editing) {
+                    OutlinedTextField(value = editedName, onValueChange = { editedName = it }, singleLine = true, label = { Text("Titel") })
+                } else {
+                    Text(file.name, color = Color.White, fontWeight = FontWeight.SemiBold)
+                }
                 Text("Offset ${formatSigned(file.offsetMs)} · ${file.playbackSpeed}×", color = Color(0xFFBDBDBD), fontSize = 13.sp)
             }
-            TextButton(onClick = onDelete) { Text("Löschen") }
+            if (editing) {
+                TextButton(onClick = { onRename(editedName); editing = false }) { Text("Speichern") }
+            } else {
+                IconButton(onClick = { editing = true }) { Icon(Icons.Default.Edit, contentDescription = "Titel umbenennen") }
+            }
+        }
+    }
+    }
+}
+
+@Composable
+private fun MiniPlayer(state: com.cinemasub.player.PlayerState, onOpen: () -> Unit, onTogglePlayback: () -> Unit) {
+    Card(
+        modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+        colors = CardDefaults.cardColors(containerColor = Color(0xFF292929)),
+        onClick = onOpen
+    ) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(state.file?.name.orEmpty(), color = Color.White, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                Text("${formatTime(state.effectivePositionMs)} · ${if (state.playing) "Läuft weiter" else "Pausiert"}", color = Color(0xFFBDBDBD), fontSize = 13.sp)
+            }
+            FilledIconButton(onClick = onTogglePlayback) {
+                Icon(if (state.playing) Icons.Default.Pause else Icons.Default.PlayArrow, contentDescription = "Wiedergabe umschalten")
+            }
         }
     }
 }
@@ -143,7 +239,7 @@ private fun PlayerScreen(fileId: String, onBack: () -> Unit, viewModel: PlayerVi
     var locked by remember { mutableStateOf(false) }
     var brightness by remember { mutableFloatStateOf((state.file?.brightnessPercent ?: 20) / 100f) }
     LaunchedEffect(fileId) { viewModel.load(fileId) }
-    LaunchedEffect(state.playing) { while (state.playing) { viewModel.tick(System.nanoTime()); delay(33) } }
+    BackHandler { viewModel.persist(); onBack() }
     LaunchedEffect(controls, locked) { if (controls && !locked) { delay(4_000); controls = false } }
     DisposableEffect(state.file?.keepScreenOn) {
         if (state.file?.keepScreenOn != false) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
