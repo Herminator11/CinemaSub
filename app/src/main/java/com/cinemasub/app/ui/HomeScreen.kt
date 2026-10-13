@@ -14,6 +14,13 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.background
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.font.FontWeight
+import coil3.compose.AsyncImage
+import com.cinemasub.app.data.TmdbClient
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -44,14 +51,26 @@ fun HomeScreen(vm: HomeViewModel, onOpen: (String) -> Unit) {
         videoFor = null
         if (video != null && sub != null) playWithSubtitle(context, video, sub)
     }
+    var posterQueryFor by remember { mutableStateOf<SubtitleFile?>(null) }
 
     Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        topBar = { TopAppBar(title = { Text("CinemaSub") }) },
+        modifier = Modifier.cinemaBackground(),
+        containerColor = Color.Transparent,
+        topBar = {
+            TopAppBar(
+                title = { Text("CINEMASUB", fontFamily = AppTheme.Display, fontSize = 30.sp, letterSpacing = 2.sp) },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent, titleContentColor = AppTheme.Accent),
+            )
+        },
         snackbarHost = { SnackbarHost(snackbar) },
         floatingActionButton = {
-            ExtendedFloatingActionButton(onClick = { picker.launch(arrayOf("*/*")) }) {
-                Text("+  Untertiteldatei hinzufügen")
+            ExtendedFloatingActionButton(
+                onClick = { picker.launch(arrayOf("*/*")) },
+                containerColor = AppTheme.Accent,
+                contentColor = AppTheme.DarkBg,
+                shape = RoundedCornerShape(16.dp),
+            ) {
+                Text("+  UNTERTITEL HINZUFÜGEN", fontFamily = AppTheme.Mono, fontWeight = FontWeight.Bold, fontSize = 12.sp, letterSpacing = 1.sp)
             }
         },
     ) { padding ->
@@ -59,6 +78,8 @@ fun HomeScreen(vm: HomeViewModel, onOpen: (String) -> Unit) {
             Box(Modifier.fillMaxSize().padding(padding).padding(32.dp), contentAlignment = Alignment.Center) {
                 Text(
                     "Noch keine Untertitel.\nFüge eine .srt-Datei hinzu und lies im Kino mit.",
+                    fontFamily = AppTheme.Body,
+                    color = AppTheme.TextSecondary,
                     style = MaterialTheme.typography.bodyLarge,
                 )
             }
@@ -69,45 +90,118 @@ fun HomeScreen(vm: HomeViewModel, onOpen: (String) -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 items(files, key = { it.id }) { f ->
-                    FileCard(f, onOpen = { onOpen(f.id) }, onPlayVideo = { videoFor = f; videoPicker.launch(arrayOf("video/*")) }, onDelete = { vm.delete(f) }, onLanguage = { vm.setLanguage(f, it) })
+                    FileCard(
+                        f,
+                        onOpen = { onOpen(f.id) },
+                        onPlayVideo = { videoFor = f; videoPicker.launch(arrayOf("video/*")) },
+                        onRefreshPoster = { vm.refreshPoster(f) },
+                        onEditPosterQuery = { posterQueryFor = f },
+                        onDelete = { vm.delete(f) },
+                        onLanguage = { vm.setLanguage(f, it) },
+                    )
                 }
             }
         }
+    }
+
+    posterQueryFor?.let { f ->
+        var query by remember(f.id) { mutableStateOf(f.mediaTitle ?: f.name.substringBeforeLast('.')) }
+        AlertDialog(
+            onDismissRequest = { posterQueryFor = null },
+            containerColor = AppTheme.DarkSurface,
+            title = { Text("Film oder Serie suchen", fontFamily = AppTheme.Display, fontSize = 24.sp, color = AppTheme.TextPrimary) },
+            text = { OutlinedTextField(query, { query = it }, singleLine = true) },
+            confirmButton = {
+                TextButton(onClick = { vm.refreshPoster(f, query); posterQueryFor = null }) { Text("Suchen") }
+            },
+            dismissButton = { TextButton(onClick = { posterQueryFor = null }) { Text("Abbrechen") } },
+        )
     }
 }
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun FileCard(f: SubtitleFile, onOpen: () -> Unit, onPlayVideo: () -> Unit, onDelete: () -> Unit, onLanguage: (String?) -> Unit) {
+private fun FileCard(
+    f: SubtitleFile,
+    onOpen: () -> Unit,
+    onPlayVideo: () -> Unit,
+    onRefreshPoster: () -> Unit,
+    onEditPosterQuery: () -> Unit,
+    onDelete: () -> Unit,
+    onLanguage: (String?) -> Unit,
+) {
     var menu by remember { mutableStateOf(false) }
     Card(
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-        modifier = Modifier.fillMaxWidth().combinedClickable(onClick = onOpen, onLongClick = { menu = true }),
+        colors = CardDefaults.cardColors(containerColor = AppTheme.DarkSurface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+        modifier = Modifier.fillMaxWidth().height(110.dp).combinedClickable(onClick = onOpen, onLongClick = { menu = true }),
     ) {
-        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(Languages.flag(f.language), fontSize = 30.sp)
-            Spacer(Modifier.width(14.dp))
-            Column(Modifier.weight(1f)) {
-                Text(f.name, maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleMedium)
+        Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
+            val posterShape = RoundedCornerShape(topStart = 16.dp, bottomStart = 16.dp)
+            if (f.posterPath != null) {
+                AsyncImage(
+                    model = "${TmdbClient.IMAGE_BASE}${f.posterPath}",
+                    contentDescription = f.mediaTitle ?: f.name,
+                    modifier = Modifier.width(75.dp).fillMaxHeight().clip(posterShape),
+                    contentScale = ContentScale.Crop,
+                )
+            } else {
+                Box(
+                    Modifier.width(75.dp).fillMaxHeight().clip(posterShape).background(AppTheme.DarkSurface2),
+                    contentAlignment = Alignment.Center,
+                ) { Text(Languages.flag(f.language), fontSize = 28.sp) }
+            }
+            Column(
+                Modifier.weight(1f).padding(start = 14.dp, end = 12.dp, top = 12.dp, bottom = 12.dp),
+                verticalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Text(
+                    f.mediaTitle ?: f.name,
+                    fontFamily = AppTheme.Body,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = AppTheme.TextPrimary,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    lineHeight = 19.sp,
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    f.releaseYear?.let {
+                        Text(it, fontFamily = AppTheme.Mono, fontSize = 11.sp, color = AppTheme.TextSecondary)
+                        Text("\u00B7", color = AppTheme.TextTertiary, fontSize = 12.sp)
+                    }
+                    f.mediaType?.let {
+                        Surface(shape = RoundedCornerShape(6.dp), color = AppTheme.DarkSurface2) {
+                            Text(
+                                if (it == "tv") "SERIE" else "FILM",
+                                fontFamily = AppTheme.Mono, fontSize = 9.sp, letterSpacing = 1.sp, fontWeight = FontWeight.Bold,
+                                color = AppTheme.TextSecondary,
+                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
+                            )
+                        }
+                    }
+                    Text(Languages.flag(f.language), fontSize = 13.sp)
+                }
                 val used = f.lastUsedAt?.let { DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(it)) } ?: "noch nie"
                 Text(
-                    "Zuletzt: $used · Offset ${formatOffset(f.offsetMs)} · Position ${formatClock(f.lastPositionMs)}",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+                    "$used · ${formatOffset(f.offsetMs)} · ${formatClock(f.lastPositionMs)}",
+                    fontFamily = AppTheme.Mono, fontSize = 10.sp, color = AppTheme.TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
             }
         }
-        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, containerColor = AppTheme.DarkSurface2) {
             DropdownMenuItem(text = { Text("Mit Video abspielen") }, onClick = { onPlayVideo(); menu = false })
-            HorizontalDivider()
+            DropdownMenuItem(text = { Text("Poster neu suchen") }, onClick = { onRefreshPoster(); menu = false })
+            DropdownMenuItem(text = { Text("Titel manuell suchen…") }, onClick = { onEditPosterQuery(); menu = false })
+            HorizontalDivider(color = AppTheme.Hairline)
             Languages.all.forEach { (code, label) ->
                 DropdownMenuItem(
                     text = { Text("${Languages.flag(code)}  $label") },
                     onClick = { onLanguage(code); menu = false },
                 )
             }
-            HorizontalDivider()
+            HorizontalDivider(color = AppTheme.Hairline)
             DropdownMenuItem(text = { Text("Aus Liste entfernen") }, onClick = { onDelete(); menu = false })
         }
     }

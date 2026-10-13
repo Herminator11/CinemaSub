@@ -43,7 +43,40 @@ class SubtitleRepository(private val context: Context, private val dao: Subtitle
             createdAt = System.currentTimeMillis(),
         )
         dao.insert(file)
+        appScope.launch { lookupPoster(file) }
         file
+    }
+
+    /**
+     * Ordnet der Datei per TMDB Titel + Poster zu. Bei Netzwerkfehlern bleibt `posterChecked` false,
+     * damit es beim nächsten Start erneut versucht wird. [queryOverride] ersetzt den aus dem Dateinamen abgeleiteten Titel.
+     */
+    suspend fun lookupPoster(file: SubtitleFile, queryOverride: String? = null) {
+        if (!TmdbClient.isConfigured) return
+        val parsed = queryOverride?.takeIf { it.isNotBlank() }
+            ?.let { TitleParser.parse(it).let { p -> p.copy(title = p.title.ifBlank { it }) } }
+            ?: TitleParser.parse(file.name)
+        val match = try {
+            TmdbClient.findBest(parsed)
+        } catch (e: Exception) {
+            return
+        }
+        val latest = dao.get(file.id) ?: return
+        dao.update(
+            latest.copy(
+                tmdbId = match?.id,
+                mediaTitle = match?.title,
+                mediaType = match?.mediaType,
+                releaseYear = match?.year,
+                posterPath = match?.posterPath,
+                posterChecked = true,
+            ),
+        )
+    }
+
+    /** Holt Poster für Dateien, die noch nie geprüft wurden (Altbestand oder zuvor offline importiert). */
+    suspend fun backfillPosters() {
+        dao.getUnchecked().forEach { lookupPoster(it) }
     }
 
     suspend fun load(file: SubtitleFile): List<SubtitleEntry> = withContext(Dispatchers.IO) {

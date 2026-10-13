@@ -1,5 +1,6 @@
 package com.cinemasub.app.data
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 
@@ -24,4 +25,11 @@ data class SubtitleFile(
     val keepScreenOn: Boolean = true,
     val createdAt: Long,
     val lastUsedAt: Long? = null,
+    // TMDB-Zuordnung (Poster) – null, solange nichts gefunden wurde.
+    val tmdbId: Int? = null,
+    val mediaTitle: String? = null,
+    val mediaType: String? = null, // "movie" | "tv"
+    val releaseYear: String? = null,
+    val posterPath: String? = null,
+    @ColumnInfo(defaultValue = "0") val posterChecked: Boolean = false,
 )

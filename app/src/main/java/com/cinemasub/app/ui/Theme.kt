@@ -1,20 +1,72 @@
 package com.cinemasub.app.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import com.cinemasub.app.R
+
+// ─────────────────────────────────────────────────────────────
+// DESIGN TOKENS · "Cinema Noir / Projektor-Cyan"
+//
+// Schwesterapp der Watchlist (Noir + Bernsteingold): gleiche Schriften,
+// gleiche Kartenform und Abstufung der Flächen – aber auf Nachtblau
+// und mit kühlem Cyan als Gegenspieler zum warmen Gold.
+// ─────────────────────────────────────────────────────────────
+object AppTheme {
+    val DarkBg = Color(0xFF090C12)
+    val DarkSurface = Color(0xFF121722)
+    val DarkSurface2 = Color(0xFF1D2433)
+
+    val Accent = Color(0xFF56C7D8)
+    val AccentBright = Color(0xFF9BE8F2)
+    val Hairline = Color(0x3356C7D8)
+
+    val TextPrimary = Color(0xFFE8EEF4)
+    val TextSecondary = Color(0xFF8A97A8)
+    val TextTertiary = Color(0xFF3F4856)
+
+    val Display = FontFamily(Font(R.font.bebas_neue_regular, FontWeight.Normal))
+    val Mono = FontFamily(
+        Font(R.font.space_mono_regular, FontWeight.Normal),
+        Font(R.font.space_mono_bold, FontWeight.Bold),
+    )
+    val Body = FontFamily(
+        Font(R.font.barlow_regular, FontWeight.Normal),
+        Font(R.font.barlow_medium, FontWeight.Medium),
+        Font(R.font.barlow_semibold, FontWeight.SemiBold),
+        Font(R.font.barlow_bold, FontWeight.Bold),
+    )
+}
+
+fun Modifier.cinemaBackground(): Modifier = background(
+    Brush.verticalGradient(
+        0.0f to Color(0xFF111624),
+        0.45f to Color(0xFF0A0D14),
+        1.0f to Color(0xFF06080C),
+    ),
+)
 
 private val Scheme = darkColorScheme(
-    background = Color.Black,
-    surface = Color(0xFF111111),
-    surfaceVariant = Color(0xFF1A1A1A),
-    onBackground = Color.White,
-    onSurface = Color.White,
-    primary = Color.White,
-    onPrimary = Color.Black,
-    secondaryContainer = Color(0xFF2A2A2A),
-    onSecondaryContainer = Color.White,
+    primary = AppTheme.Accent,
+    onPrimary = AppTheme.DarkBg,
+    secondary = AppTheme.AccentBright,
+    onSecondary = AppTheme.DarkBg,
+    background = AppTheme.DarkBg,
+    onBackground = AppTheme.TextPrimary,
+    surface = AppTheme.DarkSurface,
+    onSurface = AppTheme.TextPrimary,
+    surfaceVariant = AppTheme.DarkSurface2,
+    onSurfaceVariant = AppTheme.TextSecondary,
+    outline = AppTheme.TextTertiary,
+    secondaryContainer = AppTheme.DarkSurface2,
+    onSecondaryContainer = AppTheme.TextPrimary,
 )
 
 @Composable

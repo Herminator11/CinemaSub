@@ -1,0 +1,74 @@
+package com.cinemasub.app.data
+
+import com.cinemasub.app.BuildConfig
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
+import java.net.URLEncoder
+
+data class TmdbMatch(
+    val id: Int,
+    val title: String,
+    val mediaType: String,
+    val year: String?,
+    val posterPath: String?,
+)
+
+/** Schlanker TMDB-Client (search/multi) – gleiche Quelle wie die Watchlist-App. */
+object TmdbClient {
+    const val IMAGE_BASE = "https://image.tmdb.org/t/p/w500"
+
+    val isConfigured: Boolean get() = BuildConfig.TMDB_API_KEY.isNotBlank()
+
+    /**
+     * Sucht den besten Treffer. Gibt `null` zurück, wenn nichts gefunden wurde.
+     * Wirft bei Netzwerkfehlern (Aufrufer entscheidet über Wiederholung).
+     */
+    suspend fun findBest(parsed: ParsedTitle): TmdbMatch? {
+        search(parsed.title, parsed.year, parsed.isSeries)?.let { return it }
+        // Zweiter Versuch ohne Jahr, falls das Jahr aus dem Dateinamen nicht passte.
+        return if (parsed.year != null) search(parsed.title, null, parsed.isSeries) else null
+    }
+
+    private suspend fun search(query: String, year: Int?, preferSeries: Boolean): TmdbMatch? {
+        val results = fetch(query).filter { it.mediaType == "movie" || it.mediaType == "tv" }
+        if (results.isEmpty()) return null
+        return results.maxByOrNull { score(it, year, preferSeries) }
+    }
+
+    private fun score(m: TmdbMatch, year: Int?, preferSeries: Boolean): Int {
+        var s = 0
+        if (m.posterPath != null) s += 2
+        if (year != null && m.year == year.toString()) s += 4
+        if ((m.mediaType == "tv") == preferSeries) s += 3
+        return s
+    }
+
+    private suspend fun fetch(query: String): List<TmdbMatch> = withContext(Dispatchers.IO) {
+        val q = URLEncoder.encode(query, "UTF-8")
+        val url = URL("https://api.themoviedb.org/3/search/multi?api_key=${BuildConfig.TMDB_API_KEY}&language=en-US&query=$q")
+        val conn = (url.openConnection() as HttpURLConnection).apply {
+            connectTimeout = 8000
+            readTimeout = 8000
+        }
+        try {
+            val body = conn.inputStream.bufferedReader().use { it.readText() }
+            val arr = JSONObject(body).optJSONArray("results") ?: return@withContext emptyList()
+            (0 until arr.length()).map { arr.getJSONObject(it) }.map { o ->
+                val type = o.optString("media_type")
+                val date = o.optString(if (type == "tv") "first_air_date" else "release_date")
+                TmdbMatch(
+                    id = o.optInt("id"),
+                    title = o.optString(if (type == "tv") "name" else "title"),
+                    mediaType = type,
+                    year = date.take(4).takeIf { it.length == 4 },
+                    posterPath = o.optString("poster_path").takeIf { it.isNotBlank() && it != "null" },
+                )
+            }
+        } finally {
+            conn.disconnect()
+        }
+    }
+}

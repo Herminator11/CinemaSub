@@ -16,6 +16,8 @@ class HomeViewModel(private val repo: SubtitleRepository) : ViewModel() {
     val files: StateFlow<List<SubtitleFile>> =
         repo.files.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
+    init { viewModelScope.launch { repo.backfillPosters() } }
+
     private val _message = MutableStateFlow<String?>(null)
     val message: StateFlow<String?> = _message
     fun messageShown() { _message.value = null }
@@ -28,6 +30,10 @@ class HomeViewModel(private val repo: SubtitleRepository) : ViewModel() {
                 _message.value = e.message ?: "Import fehlgeschlagen"
             }
         }
+    }
+
+    fun refreshPoster(file: SubtitleFile, query: String? = null) {
+        viewModelScope.launch { repo.lookupPoster(file, query) }
     }
 
     fun delete(file: SubtitleFile) { viewModelScope.launch { repo.delete(file) } }
