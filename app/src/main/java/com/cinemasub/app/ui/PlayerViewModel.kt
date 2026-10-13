@@ -1,0 +1,167 @@
+package com.cinemasub.app.ui
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewModelScope
+import com.cinemasub.app.data.SubtitleEntry
+import com.cinemasub.app.data.SubtitleFile
+import com.cinemasub.app.data.SubtitleRepository
+import com.cinemasub.app.engine.SubtitleLookup
+import com.cinemasub.app.engine.SynchronizationEngine
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
+
+val SPEEDS = listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 2f, 4f, 8f)
+const val MIN_FONT = 24
+const val MAX_FONT = 80
+const val DEFAULT_BRIGHTNESS = 15
+
+class PlayerViewModel(private val repo: SubtitleRepository, private val fileId: String) : ViewModel() {
+
+    private val engine = SynchronizationEngine()
+    private var file: SubtitleFile? = null
+    private var entries: List<SubtitleEntry> = emptyList()
+    private var speedBeforeBoost: Float? = null
+
+    private val _loaded = MutableStateFlow(false)
+    val loaded: StateFlow<Boolean> = _loaded
+    private val _error = MutableStateFlow<String?>(null)
+    val error: StateFlow<String?> = _error
+
+    private val _title = MutableStateFlow("")
+    val title: StateFlow<String> = _title
+    /** Virtuelle Filmzeit in ms (Uhr + Seek-Slider). */
+    private val _filmMs = MutableStateFlow(0L)
+    val filmMs: StateFlow<Long> = _filmMs
+    private val _running = MutableStateFlow(false)
+    val running: StateFlow<Boolean> = _running
+    private val _speed = MutableStateFlow(1f)
+    val speed: StateFlow<Float> = _speed
+    private val _boosting = MutableStateFlow(false)
+    val boosting: StateFlow<Boolean> = _boosting
+    private val _offsetMs = MutableStateFlow(0L)
+    val offsetMs: StateFlow<Long> = _offsetMs
+    private val _fontSize = MutableStateFlow(40)
+    val fontSize: StateFlow<Int> = _fontSize
+    private val _brightness = MutableStateFlow(DEFAULT_BRIGHTNESS)
+    val brightness: StateFlow<Int> = _brightness
+    private val _keepScreenOn = MutableStateFlow(true)
+    val keepScreenOn: StateFlow<Boolean> = _keepScreenOn
+    private val _currentIndex = MutableStateFlow(-1)
+    val currentIndex: StateFlow<Int> = _currentIndex
+
+    /** Länge der virtuellen Filmzeit für den Slider. */
+    var lengthMs: Long = 2 * 3_600_000L
+        private set
+
+    fun entryAt(index: Int): SubtitleEntry? = entries.getOrNull(index)
+
+    init {
+        viewModelScope.launch {
+            val f = repo.get(fileId)
+            if (f == null) { _error.value = "Datei nicht gefunden"; return@launch }
+            try {
+                entries = repo.load(f)
+            } catch (e: Exception) {
+                _error.value = "Datei kann nicht gelesen werden – wurde sie verschoben oder gelöscht?"
+                return@launch
+            }
+            file = f
+            _title.value = f.name.substringBeforeLast('.')
+            lengthMs = maxOf((entries.lastOrNull()?.endTimeMs ?: 0L) + 10 * 60_000L, 30 * 60_000L)
+            engine.offsetMs = f.offsetMs
+            engine.setSpeed(f.playbackSpeed)
+            engine.seekTo(f.lastPositionMs)
+            _offsetMs.value = f.offsetMs
+            _speed.value = f.playbackSpeed
+            _fontSize.value = f.fontSizePx
+            _brightness.value = f.brightnessPercent ?: DEFAULT_BRIGHTNESS
+            _keepScreenOn.value = f.keepScreenOn
+            publish()
+            _loaded.value = true
+            tickLoop()
+        }
+    }
+
+    private fun publish() {
+        val film = engine.filmTimeMs()
+        _filmMs.value = film
+        _running.value = engine.running
+        _currentIndex.value = SubtitleLookup.activeIndex(entries, film + engine.offsetMs)
+    }
+
+    private suspend fun tickLoop() {
+        var sinceSave = 0
+        while (true) {
+            publish()
+            delay(33)
+            if (engine.running && ++sinceSave >= 150) { sinceSave = 0; save() }
+        }
+    }
+
+    // --- Wiedergabe ---
+    fun togglePlay() {
+        if (engine.running) { engine.pause(); save() } else engine.play()
+        publish()
+    }
+
+    fun seekBy(deltaMs: Long) { engine.seekBy(deltaMs); publish() }
+    fun seekTo(filmMs: Long) { engine.seekTo(filmMs); publish() }
+
+    fun setSpeed(value: Float) {
+        if (speedBeforeBoost != null) speedBeforeBoost = value else engine.setSpeed(value)
+        _speed.value = value
+        publish()
+    }
+
+    fun startBoost() {
+        if (speedBeforeBoost != null) return
+        speedBeforeBoost = engine.speed
+        engine.setSpeed(2f)
+        _boosting.value = true
+    }
+
+    fun endBoost() {
+        val prev = speedBeforeBoost ?: return
+        speedBeforeBoost = null
+        engine.setSpeed(prev)
+        _boosting.value = false
+    }
+
+    // --- Synchronisation / Darstellung ---
+    fun adjustOffset(deltaMs: Long) { setOffset(engine.offsetMs + deltaMs) }
+    fun setOffset(ms: Long) {
+        engine.offsetMs = ms.coerceIn(-3_600_000L, 3_600_000L)
+        _offsetMs.value = engine.offsetMs
+        publish()
+    }
+
+    fun setFontSize(px: Int) { _fontSize.value = px.coerceIn(MIN_FONT, MAX_FONT) }
+    fun setBrightness(percent: Int) { _brightness.value = percent.coerceIn(1, 100) }
+    fun setKeepScreenOn(on: Boolean) { _keepScreenOn.value = on }
+
+    // --- Persistenz ---
+    fun save() {
+        val f = file ?: return
+        val updated = f.copy(
+            offsetMs = engine.offsetMs,
+            lastPositionMs = engine.filmTimeMs(),
+            playbackSpeed = speedBeforeBoost ?: engine.speed,
+            fontSizePx = _fontSize.value,
+            brightnessPercent = _brightness.value,
+            keepScreenOn = _keepScreenOn.value,
+            lastUsedAt = System.currentTimeMillis(),
+        )
+        file = updated
+        repo.updateAsync(updated)
+    }
+
+    override fun onCleared() = save()
+
+    class Factory(private val repo: SubtitleRepository, private val id: String) : ViewModelProvider.Factory {
+        @Suppress("UNCHECKED_CAST")
+        override fun <T : ViewModel> create(modelClass: Class<T>): T = PlayerViewModel(repo, id) as T
+    }
+}
