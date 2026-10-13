@@ -2,6 +2,7 @@ plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")
     id("com.google.devtools.ksp")
+    id("io.insert-koin.compiler.plugin")
 }
 
 android {
@@ -43,6 +44,14 @@ dependencies {
     implementation("androidx.room:room-runtime:$room")
     implementation("androidx.room:room-ktx:$room")
     ksp("androidx.room:room-compiler:$room")
+
+    // NextPlayer-based video player (GPL-3.0, see LICENSE-NextPlayer-GPL3)
+    implementation(project(":feature:player"))
+    implementation(project(":core:common"))
+    implementation(project(":core:data"))
+    implementation(libs.koin.android)
+    implementation(libs.koin.annotations)
+    implementation(libs.coil.compose)
 
     testImplementation("junit:junit:4.13.2")
 }
