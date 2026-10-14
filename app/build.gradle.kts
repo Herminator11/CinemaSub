@@ -63,6 +63,7 @@ dependencies {
     implementation(libs.koin.android)
     implementation(libs.koin.annotations)
     implementation(libs.coil.compose)
+    implementation(libs.androidx.compose.icons)
     implementation(libs.coil.network.okhttp)
 
     testImplementation("junit:junit:4.13.2")
