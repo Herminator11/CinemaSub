@@ -28,6 +28,41 @@ class SubtitleRepository(private val context: Context, private val dao: Subtitle
     suspend fun delete(file: SubtitleFile) = dao.delete(file)
     suspend fun restore(file: SubtitleFile) = dao.insert(file)
 
+    /**
+     * Legt eine heruntergeladene Untertiteldatei im App-Speicher ab und fügt sie mit Poster-Daten der Bibliothek hinzu.
+     * Wirft bei unlesbaren/leeren Dateien.
+     */
+    suspend fun addDownloaded(fileName: String, bytes: ByteArray, match: TmdbMatch, language: String, episodeLabel: String?): SubtitleFile =
+        withContext(Dispatchers.IO) {
+            val dir = java.io.File(context.filesDir, "subtitles").apply { mkdirs() }
+            val id = UUID.randomUUID().toString()
+            val target = java.io.File(dir, "$id.${fileName.substringAfterLast('.', "srt").lowercase()}")
+            target.writeBytes(bytes)
+            val uri = Uri.fromFile(target)
+            try {
+                val entries = SubtitleParsers.forFileName(fileName).parse(readText(uri))
+                require(entries.isNotEmpty()) { "Keine Untertitel in der Datei gefunden" }
+            } catch (e: Exception) {
+                target.delete()
+                throw e
+            }
+            val file = SubtitleFile(
+                id = id,
+                name = fileName,
+                uri = uri.toString(),
+                language = language.lowercase(),
+                createdAt = System.currentTimeMillis(),
+                tmdbId = match.id,
+                mediaTitle = if (episodeLabel != null) "${match.title} · $episodeLabel" else match.title,
+                mediaType = match.mediaType,
+                releaseYear = match.year,
+                posterPath = match.posterPath,
+                posterChecked = true,
+            )
+            dao.insert(file)
+            file
+        }
+
     /** Importiert eine per SAF gewählte Datei. Wirft bei unlesbaren/leeren Dateien. */
     suspend fun import(uri: Uri): SubtitleFile = withContext(Dispatchers.IO) {
         context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)

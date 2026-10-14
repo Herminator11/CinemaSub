@@ -32,6 +32,10 @@ object TmdbClient {
         return if (parsed.year != null) search(parsed.title, null, parsed.isSeries) else null
     }
 
+    /** Alle Film-/Serien-Treffer zu einem Suchtext, in TMDB-Reihenfolge (für die Titelauswahl). */
+    suspend fun searchTitles(query: String): List<TmdbMatch> =
+        fetch(query).filter { it.mediaType == "movie" || it.mediaType == "tv" }
+
     private suspend fun search(query: String, year: Int?, preferSeries: Boolean): TmdbMatch? {
         val results = fetch(query).filter { it.mediaType == "movie" || it.mediaType == "tv" }
         if (results.isEmpty()) return null

@@ -18,6 +18,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.cinemasub.app.ui.CinemaTheme
+import com.cinemasub.app.ui.FindSubtitlesScreen
+import com.cinemasub.app.ui.FindSubtitlesViewModel
 import com.cinemasub.app.ui.HomeScreen
 import com.cinemasub.app.ui.HomeViewModel
 import com.cinemasub.app.ui.PlayerScreen
@@ -61,10 +63,14 @@ class MainActivity : ComponentActivity() {
         setContent {
             CinemaTheme {
                 var openId by rememberSaveable { mutableStateOf<String?>(null) }
+                var finding by rememberSaveable { mutableStateOf(false) }
                 val id = openId
-                if (id == null) {
+                if (id == null && finding) {
+                    val vm: FindSubtitlesViewModel = viewModel(factory = FindSubtitlesViewModel.Factory(repo))
+                    FindSubtitlesScreen(vm, onBack = { finding = false }, onOpen = { finding = false; openId = it })
+                } else if (id == null) {
                     val vm: HomeViewModel = viewModel(factory = HomeViewModel.Factory(repo))
-                    HomeScreen(vm, onOpen = { openId = it })
+                    HomeScreen(vm, onOpen = { openId = it }, onFind = { finding = true })
                 } else {
                     val vm: PlayerViewModel = viewModel(key = id, factory = PlayerViewModel.Factory(repo, id))
                     PlayerScreen(vm, onExit = { openId = null })

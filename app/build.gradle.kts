@@ -11,6 +11,7 @@ val localProps = Properties().apply {
     rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
 }
 val tmdbApiKey: String = localProps.getProperty("TMDB_API_KEY") ?: ""
+val subdlApiKey: String = localProps.getProperty("SUBDL_API_KEY") ?: ""
 
 android {
     namespace = "com.cinemasub.app"
@@ -23,6 +24,7 @@ android {
         versionCode = 1
         versionName = "1.0"
         buildConfigField("String", "TMDB_API_KEY", "\"$tmdbApiKey\"")
+        buildConfigField("String", "SUBDL_API_KEY", "\"$subdlApiKey\"")
     }
 
     buildTypes {

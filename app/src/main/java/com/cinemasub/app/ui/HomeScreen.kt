@@ -46,7 +46,7 @@ import dev.anilbeesetti.nextplayer.feature.player.PlayerActivity
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun HomeScreen(vm: HomeViewModel, onOpen: (String) -> Unit) {
+fun HomeScreen(vm: HomeViewModel, onOpen: (String) -> Unit, onFind: () -> Unit) {
     val allFiles by vm.files.collectAsState()
     val files by vm.visible.collectAsState()
     val query by vm.query.collectAsState()
@@ -134,20 +134,30 @@ fun HomeScreen(vm: HomeViewModel, onOpen: (String) -> Unit) {
         },
         snackbarHost = { SnackbarHost(snackbar) },
         floatingActionButton = {
-            ExtendedFloatingActionButton(
-                onClick = { picker.launch(arrayOf("*/*")) },
-                containerColor = AppTheme.Accent,
-                contentColor = AppTheme.DarkBg,
-                shape = RoundedCornerShape(16.dp),
-            ) {
-                Text("+  UNTERTITEL HINZUFÜGEN", fontFamily = AppTheme.Mono, fontWeight = FontWeight.Bold, fontSize = 12.sp, letterSpacing = 1.sp)
+            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                ExtendedFloatingActionButton(
+                    onClick = onFind,
+                    containerColor = AppTheme.Accent,
+                    contentColor = AppTheme.DarkBg,
+                    shape = RoundedCornerShape(16.dp),
+                ) {
+                    Text("UNTERTITEL FINDEN", fontFamily = AppTheme.Mono, fontWeight = FontWeight.Bold, fontSize = 12.sp, letterSpacing = 1.sp)
+                }
+                ExtendedFloatingActionButton(
+                    onClick = { picker.launch(arrayOf("*/*")) },
+                    containerColor = AppTheme.DarkSurface2,
+                    contentColor = AppTheme.TextPrimary,
+                    shape = RoundedCornerShape(16.dp),
+                ) {
+                    Text("+  DATEI HINZUFÜGEN", fontFamily = AppTheme.Mono, fontWeight = FontWeight.Bold, fontSize = 12.sp, letterSpacing = 1.sp)
+                }
             }
         },
     ) { padding ->
         if (allFiles.isEmpty()) {
             Box(Modifier.fillMaxSize().padding(padding).padding(32.dp), contentAlignment = Alignment.Center) {
                 Text(
-                    "Noch keine Untertitel.\nFüge eine .srt-Datei hinzu und lies im Kino mit.",
+                    "Noch keine Untertitel.\nSuche einen Film oder füge eine .srt-Datei hinzu.",
                     fontFamily = AppTheme.Body,
                     color = AppTheme.TextSecondary,
                     style = MaterialTheme.typography.bodyLarge,
