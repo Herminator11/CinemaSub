@@ -5,6 +5,11 @@ import com.cinemasub.app.data.BackupCodec
 import com.cinemasub.app.data.BackupEntry
 import com.cinemasub.app.data.MergeAction
 import com.cinemasub.app.data.SubtitleFile
+import com.cinemasub.app.data.SubtitleColor
+import com.cinemasub.app.data.SubtitleFont
+import com.cinemasub.app.data.SubtitleOutline
+import com.cinemasub.app.data.SubtitlePosition
+import com.cinemasub.app.data.SubtitleWeight
 import com.cinemasub.app.data.SwipeSensitivity
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
@@ -20,7 +25,9 @@ class BackupCodecTest {
     )
 
     @Test fun roundTripKeepsEveryField() {
-        val settings = AppSettings(defaultFontSize = 60, skipSeconds = 10, boostSpeed = 3f, swipeSensitivity = SwipeSensitivity.HIGH, searchLanguage = "de")
+        val settings = AppSettings(defaultFontSize = 60, skipSeconds = 10, boostSpeed = 3f, swipeSensitivity = SwipeSensitivity.HIGH, searchLanguage = "de",
+            subtitleFont = SubtitleFont.SERIF, subtitleColor = SubtitleColor.DIM, subtitleWeight = SubtitleWeight.BOLD,
+            subtitleOutline = SubtitleOutline.OUTLINE, subtitlePosition = SubtitlePosition.BOTTOM)
         val json = BackupCodec.encode(listOf(BackupEntry(file(), "subtitles/abc-123.srt")), settings, 999)
         val data = BackupCodec.decode(json)
         assertEquals(1, data.entries.size)
@@ -67,5 +74,6 @@ class BackupCodecTest {
         val s = AppSettings.fromJson(JSONObject().put("skipSeconds", 7).put("boostSpeed", 9.0).put("searchLanguage", "xx").put("defaultBrightness", 500))
         assertEquals(5, s.skipSeconds); assertEquals(2f, s.boostSpeed); assertEquals("en", s.searchLanguage); assertEquals(100, s.defaultBrightness)
         assertEquals(AppSettings(), AppSettings.fromJson(null))
+        assertEquals(SubtitleColor.WHITE, AppSettings.fromJson(JSONObject().put("subtitleColor", "PINK")).subtitleColor)
     }
 }

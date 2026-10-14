@@ -11,6 +11,22 @@ enum class SwipeSensitivity(val label: String, val stepDp: Int) {
     HIGH("Hoch", 80),
 }
 
+enum class SubtitleFont(val label: String) { SYSTEM("System"), BARLOW("Barlow"), SERIF("Serif"), MONO("Mono") }
+
+/** [argb] sind ARGB-Farbwerte; „Gedimmt“ blendet im dunklen Saal weniger. */
+enum class SubtitleColor(val label: String, val argb: Long) {
+    WHITE("Weiß", 0xFFFFFFFF),
+    YELLOW("Gelb", 0xFFFFE066),
+    CYAN("Cyan", 0xFF9BE8F2),
+    DIM("Gedimmt", 0xFFB8B8B8),
+}
+
+enum class SubtitleWeight(val label: String, val weight: Int) { NORMAL("Normal", 400), MEDIUM("Mittel", 600), BOLD("Fett", 800) }
+
+enum class SubtitleOutline(val label: String) { SHADOW("Schatten"), OUTLINE("Kontur"), NONE("Keiner") }
+
+enum class SubtitlePosition(val label: String) { TOP("Oben"), CENTER("Mitte"), BOTTOM("Unten") }
+
 /** Globale Standardwerte und Bedienung. Pro Titel gespeicherte Werte (Schrift, Helligkeit …) haben Vorrang. */
 data class AppSettings(
     val defaultFontSize: Int = 40,
@@ -20,6 +36,11 @@ data class AppSettings(
     val boostSpeed: Float = 2f,
     val swipeSensitivity: SwipeSensitivity = SwipeSensitivity.MEDIUM,
     val searchLanguage: String = "en",
+    val subtitleFont: SubtitleFont = SubtitleFont.SYSTEM,
+    val subtitleColor: SubtitleColor = SubtitleColor.WHITE,
+    val subtitleWeight: SubtitleWeight = SubtitleWeight.MEDIUM,
+    val subtitleOutline: SubtitleOutline = SubtitleOutline.SHADOW,
+    val subtitlePosition: SubtitlePosition = SubtitlePosition.CENTER,
 ) {
     /** Für Sicherungsdatei. */
     fun toJson(): JSONObject = JSONObject()
@@ -30,8 +51,16 @@ data class AppSettings(
         .put("boostSpeed", boostSpeed.toDouble())
         .put("swipeSensitivity", swipeSensitivity.name)
         .put("searchLanguage", searchLanguage)
+        .put("subtitleFont", subtitleFont.name)
+        .put("subtitleColor", subtitleColor.name)
+        .put("subtitleWeight", subtitleWeight.name)
+        .put("subtitleOutline", subtitleOutline.name)
+        .put("subtitlePosition", subtitlePosition.name)
 
     companion object {
+        private inline fun <reified E : Enum<E>> enumOr(o: JSONObject, key: String, default: E): E =
+            enumValues<E>().firstOrNull { it.name == o.optString(key) } ?: default
+
         val SKIP_OPTIONS = listOf(5, 10, 30)
         val BOOST_OPTIONS = listOf(1.5f, 2f, 3f, 4f)
 
@@ -47,6 +76,11 @@ data class AppSettings(
                 boostSpeed = o.optDouble("boostSpeed", d.boostSpeed.toDouble()).toFloat().takeIf { it in BOOST_OPTIONS } ?: d.boostSpeed,
                 swipeSensitivity = SwipeSensitivity.entries.firstOrNull { it.name == o.optString("swipeSensitivity") } ?: d.swipeSensitivity,
                 searchLanguage = o.optString("searchLanguage").takeIf { code -> Languages.all.any { it.first == code } } ?: d.searchLanguage,
+                subtitleFont = enumOr(o, "subtitleFont", d.subtitleFont),
+                subtitleColor = enumOr(o, "subtitleColor", d.subtitleColor),
+                subtitleWeight = enumOr(o, "subtitleWeight", d.subtitleWeight),
+                subtitleOutline = enumOr(o, "subtitleOutline", d.subtitleOutline),
+                subtitlePosition = enumOr(o, "subtitlePosition", d.subtitlePosition),
             )
         }
     }

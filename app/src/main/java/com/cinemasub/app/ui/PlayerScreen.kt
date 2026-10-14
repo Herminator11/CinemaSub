@@ -29,6 +29,7 @@ import androidx.compose.material.icons.rounded.Replay5
 import androidx.compose.material.icons.rounded.ScreenRotation
 import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material.icons.rounded.Timer
+import com.cinemasub.app.data.SubtitlePosition
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -202,24 +203,23 @@ private fun CinemaPlayer(vm: PlayerViewModel, onExit: () -> Unit) {
                     fontFamily = AppTheme.Mono, fontSize = 12.sp, color = Color.White.copy(alpha = 0.4f),
                 )
             }
-            Box(Modifier.weight(1f).fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
+            Box(
+                Modifier.weight(1f).fillMaxWidth().padding(16.dp),
+                contentAlignment = when (appSettings.subtitlePosition) {
+                    SubtitlePosition.TOP -> Alignment.TopCenter
+                    SubtitlePosition.CENTER -> Alignment.Center
+                    SubtitlePosition.BOTTOM -> Alignment.BottomCenter
+                },
+            ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     if (countdown != null) {
                         Text("FILM BEGINNT IN", fontFamily = AppTheme.Mono, fontSize = 14.sp, letterSpacing = 2.sp, color = AppTheme.TextSecondary)
                         Text(
                             formatCountdown(countdown!!), fontFamily = AppTheme.Display, fontSize = 96.sp, color = AppTheme.Accent,
                         )
-                    } else Text(
+                    } else SubtitleText(
                         entry?.text ?: if (filmMs == 0L && !running) "Drücke ▶, sobald der Film beginnt." else "",
-                        modifier = Modifier.fillMaxWidth(),
-                        textAlign = TextAlign.Center,
-                        color = Color.White,
-                        style = TextStyle(
-                            fontSize = fontSize.sp,
-                            lineHeight = (fontSize * 1.22f).sp,
-                            fontWeight = FontWeight.SemiBold,
-                            shadow = Shadow(Color.Black, Offset(0f, 3f), 12f),
-                        ),
+                        appSettings, fontSize.toFloat(), Modifier.fillMaxWidth(),
                     )
                     Spacer(Modifier.height(18.dp))
                     Text(
@@ -378,10 +378,7 @@ private fun CinemaPlayer(vm: PlayerViewModel, onExit: () -> Unit) {
         if (Pip.inPip) {
             Box(Modifier.fillMaxSize().background(Color.Black).padding(8.dp), contentAlignment = Alignment.Center) {
                 val text = if (countdown != null) formatCountdown(countdown!!) else entry?.text ?: ""
-                Text(
-                    text, textAlign = TextAlign.Center, color = Color.White, fontWeight = FontWeight.SemiBold,
-                    fontSize = (fontSize * 0.36f).coerceIn(12f, 22f).sp, lineHeight = (fontSize * 0.44f).coerceIn(14f, 26f).sp,
-                )
+                SubtitleText(text, appSettings, (fontSize * 0.36f).coerceIn(12f, 22f))
             }
         }
 

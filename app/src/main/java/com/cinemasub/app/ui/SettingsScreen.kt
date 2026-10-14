@@ -22,7 +22,14 @@ import androidx.compose.ui.unit.sp
 import com.cinemasub.app.BuildConfig
 import com.cinemasub.app.data.AppSettings
 import com.cinemasub.app.data.Languages
+import com.cinemasub.app.data.SubtitleColor
+import com.cinemasub.app.data.SubtitleFont
+import com.cinemasub.app.data.SubtitleOutline
+import com.cinemasub.app.data.SubtitlePosition
+import com.cinemasub.app.data.SubtitleWeight
 import com.cinemasub.app.data.SwipeSensitivity
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.clip
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -81,6 +88,30 @@ fun SettingsScreen(vm: SettingsViewModel, onBack: () -> Unit) {
                     )
                 }
                 Hint("Gilt für neu hinzugefügte Titel. Bereits vorhandene behalten ihre eigenen Werte.")
+            }
+
+            Section("UNTERTITEL-AUSSEHEN") {
+                // Vorschau auf schwarzem Grund wie im Saal
+                Box(
+                    Modifier.fillMaxWidth().height(if (s.subtitlePosition == SubtitlePosition.CENTER) 120.dp else 140.dp)
+                        .background(Color.Black, RoundedCornerShape(12.dp)).padding(12.dp),
+                    contentAlignment = when (s.subtitlePosition) {
+                        SubtitlePosition.TOP -> Alignment.TopCenter
+                        SubtitlePosition.CENTER -> Alignment.Center
+                        SubtitlePosition.BOTTOM -> Alignment.BottomCenter
+                    },
+                ) { SubtitleText("Ich habe das schon einmal gesehen.\nDu auch?", s, s.defaultFontSize.coerceAtMost(36).toFloat()) }
+                Label("Schriftart")
+                Chips(SubtitleFont.entries.toList(), s.subtitleFont, { it.label }) { v -> vm.update { it.copy(subtitleFont = v) } }
+                Label("Farbe")
+                Chips(SubtitleColor.entries.toList(), s.subtitleColor, { it.label }, swatch = { Color(it.argb) }) { v -> vm.update { it.copy(subtitleColor = v) } }
+                Label("Stärke")
+                Chips(SubtitleWeight.entries.toList(), s.subtitleWeight, { it.label }) { v -> vm.update { it.copy(subtitleWeight = v) } }
+                Label("Rand")
+                Chips(SubtitleOutline.entries.toList(), s.subtitleOutline, { it.label }) { v -> vm.update { it.copy(subtitleOutline = v) } }
+                Label("Position")
+                Chips(SubtitlePosition.entries.toList(), s.subtitlePosition, { it.label }) { v -> vm.update { it.copy(subtitlePosition = v) } }
+                Hint("Tipp: „Gedimmt“ blendet im dunklen Saal weniger. Die Schriftgröße stellst du pro Titel im Sync-Panel ein.")
             }
 
             Section("BEDIENUNG IM KINO") {
@@ -183,12 +214,13 @@ private fun Hint(text: String) = Text(text, fontFamily = AppTheme.Body, fontSize
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun <T> Chips(options: List<T>, selected: T, label: (T) -> String, onSelect: (T) -> Unit) {
+private fun <T> Chips(options: List<T>, selected: T, label: (T) -> String, swatch: ((T) -> Color)? = null, onSelect: (T) -> Unit) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         options.forEach { o ->
             FilterChip(
                 selected = o == selected, onClick = { onSelect(o) },
                 label = { Text(label(o), fontFamily = AppTheme.Body, fontWeight = FontWeight.Medium) },
+                leadingIcon = swatch?.let { sw -> { Box(Modifier.size(14.dp).clip(CircleShape).background(sw(o))) } },
                 colors = FilterChipDefaults.filterChipColors(
                     containerColor = AppTheme.DarkSurface2, labelColor = AppTheme.TextSecondary,
                     selectedContainerColor = AppTheme.Accent, selectedLabelColor = AppTheme.DarkBg,
