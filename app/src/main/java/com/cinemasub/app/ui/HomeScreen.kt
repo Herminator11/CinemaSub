@@ -28,6 +28,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.cinemasub.app.data.Languages
 import com.cinemasub.app.data.LibraryFilter
+import com.cinemasub.app.data.SeriesGrouping
+import com.cinemasub.app.data.SeriesGroup
+import com.cinemasub.app.data.Single
 import com.cinemasub.app.data.SortMode
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.material.icons.Icons
@@ -53,6 +56,7 @@ fun HomeScreen(vm: HomeViewModel, onOpen: (String) -> Unit, onFind: () -> Unit) 
     val sort by vm.sort.collectAsState()
     val filter by vm.filter.collectAsState()
     val language by vm.language.collectAsState()
+    val expanded by vm.expanded.collectAsState()
     var searching by rememberSaveable { mutableStateOf(false) }
     var sortMenu by remember { mutableStateOf(false) }
     val searchFocus = remember { FocusRequester() }
@@ -204,17 +208,52 @@ fun HomeScreen(vm: HomeViewModel, onOpen: (String) -> Unit, onFind: () -> Unit) 
                         onDelete = { vm.delete(resume) },
                     )
                 }
-                items(files.filter { it.id != resume?.id }, key = { it.id }) { f ->
-                    FileCard(
-                        f,
-                        onOpen = { onOpen(f.id) },
-                        onPlayVideo = { videoFor = f; videoPicker.launch(arrayOf("video/*")) },
-                        onRefreshPoster = { vm.refreshPoster(f) },
-                        onEditPosterQuery = { posterQueryFor = f },
-                        onReset = { vm.reset(f) },
-                        onDelete = { vm.delete(f) },
-                        onLanguage = { vm.setLanguage(f, it) },
-                    )
+                // Serien mit mehreren Folgen werden zu einer Gruppe; die Weiterlesen-Kachel nimmt nur Einzeltitel heraus
+                val rows: List<ListRow> = SeriesGrouping.group(files).flatMap { item ->
+                    when (item) {
+                        is Single -> if (item.file.id == resume?.id) emptyList<ListRow>() else listOf<ListRow>(ListRow.One(item.file))
+                        is SeriesGroup -> buildList<ListRow> {
+                            add(ListRow.Group(item, item.key in expanded))
+                            if (item.key in expanded) item.episodes.forEach { add(ListRow.Episode(it)) }
+                        }
+                    }
+                }
+                items(rows, key = { it.key }) { row ->
+                    when (row) {
+                        is ListRow.One -> {
+                            val f = row.file
+                            FileCard(
+                                f,
+                                onOpen = { onOpen(f.id) },
+                                onPlayVideo = { videoFor = f; videoPicker.launch(arrayOf("video/*")) },
+                                onRefreshPoster = { vm.refreshPoster(f) },
+                                onEditPosterQuery = { posterQueryFor = f },
+                                onReset = { vm.reset(f) },
+                                onDelete = { vm.delete(f) },
+                                onLanguage = { vm.setLanguage(f, it) },
+                            )
+                        }
+                        is ListRow.Group -> GroupCard(
+                            row.group, row.expanded,
+                            onToggle = { vm.toggleGroup(row.group.key) },
+                            onRefreshPoster = { row.group.episodes.firstOrNull()?.let { vm.refreshPoster(it) } },
+                            onResetAll = { vm.resetAll(row.group.episodes, row.group.title) },
+                            onDeleteAll = { vm.deleteAll(row.group.episodes, row.group.title) },
+                        )
+                        is ListRow.Episode -> {
+                            val f = row.file
+                            EpisodeCard(
+                                f,
+                                onOpen = { onOpen(f.id) },
+                                onPlayVideo = { videoFor = f; videoPicker.launch(arrayOf("video/*")) },
+                                onRefreshPoster = { vm.refreshPoster(f) },
+                                onEditPosterQuery = { posterQueryFor = f },
+                                onReset = { vm.reset(f) },
+                                onDelete = { vm.delete(f) },
+                                onLanguage = { vm.setLanguage(f, it) },
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -426,5 +465,120 @@ private fun FileMenu(
         HorizontalDivider(color = AppTheme.Hairline)
         DropdownMenuItem(text = { Text("Zurücksetzen (Position, Sync, Tempo)") }, onClick = { onReset(); onDismiss() })
         DropdownMenuItem(text = { Text("Aus Liste entfernen") }, onClick = { onDelete(); onDismiss() })
+    }
+}
+
+
+/** Zeilen der Liste: Einzeltitel, Serien-Kopf oder aufgeklappte Folge. */
+private sealed interface ListRow {
+    val key: String
+
+    data class One(val file: SubtitleFile) : ListRow { override val key get() = file.id }
+    data class Group(val group: SeriesGroup, val expanded: Boolean) : ListRow { override val key get() = "group-${group.key}" }
+    data class Episode(val file: SubtitleFile) : ListRow { override val key get() = "ep-${file.id}" }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun GroupCard(
+    g: SeriesGroup, expanded: Boolean, onToggle: () -> Unit,
+    onRefreshPoster: () -> Unit, onResetAll: () -> Unit, onDeleteAll: () -> Unit,
+) {
+    var menu by remember { mutableStateOf(false) }
+    Card(
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = AppTheme.DarkSurface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+        modifier = Modifier.fillMaxWidth().height(110.dp).combinedClickable(onClick = onToggle, onLongClick = { menu = true }),
+    ) {
+        Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
+            val posterShape = RoundedCornerShape(topStart = 16.dp, bottomStart = 16.dp)
+            if (g.posterPath != null) {
+                AsyncImage(
+                    model = "${TmdbClient.IMAGE_BASE}${g.posterPath}", contentDescription = g.title,
+                    modifier = Modifier.width(75.dp).fillMaxHeight().clip(posterShape), contentScale = ContentScale.Crop,
+                )
+            } else {
+                Box(Modifier.width(75.dp).fillMaxHeight().clip(posterShape).background(AppTheme.DarkSurface2), contentAlignment = Alignment.Center) { Text("🎞", fontSize = 28.sp) }
+            }
+            Column(
+                Modifier.weight(1f).padding(start = 14.dp, end = 8.dp, top = 12.dp, bottom = 12.dp),
+                verticalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Text(
+                    g.title, fontFamily = AppTheme.Body, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = AppTheme.TextPrimary,
+                    maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 19.sp,
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    g.year?.let {
+                        Text(it, fontFamily = AppTheme.Mono, fontSize = 11.sp, color = AppTheme.TextSecondary)
+                        Text("\u00B7", color = AppTheme.TextTertiary, fontSize = 12.sp)
+                    }
+                    Surface(shape = RoundedCornerShape(6.dp), color = AppTheme.Accent.copy(alpha = 0.16f)) {
+                        Text(
+                            "${g.episodes.size} FOLGEN", fontFamily = AppTheme.Mono, fontSize = 9.sp, letterSpacing = 1.sp, fontWeight = FontWeight.Bold,
+                            color = AppTheme.AccentBright, modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
+                        )
+                    }
+                    if (g.seasons.isNotEmpty()) {
+                        Text(
+                            if (g.seasons.size == 1) "Staffel ${g.seasons.first()}" else "Staffel ${g.seasons.first()}–${g.seasons.last()}",
+                            fontFamily = AppTheme.Mono, fontSize = 10.sp, color = AppTheme.TextSecondary,
+                        )
+                    }
+                }
+                val last = g.lastUsed
+                Text(
+                    last?.let { "Zuletzt: ${SeriesGrouping.episodeOf(it)?.label ?: "Folge"} · ${formatClock(it.lastPositionMs)}" } ?: "Noch nicht gestartet",
+                    fontFamily = AppTheme.Mono, fontSize = 10.sp, color = AppTheme.TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Text(if (expanded) "▾" else "▸", Modifier.padding(end = 16.dp), fontSize = 20.sp, color = AppTheme.Accent)
+        }
+        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, containerColor = AppTheme.DarkSurface2) {
+            DropdownMenuItem(text = { Text(if (expanded) "Zuklappen" else "Aufklappen") }, onClick = { onToggle(); menu = false })
+            DropdownMenuItem(text = { Text("Poster neu suchen") }, onClick = { onRefreshPoster(); menu = false })
+            HorizontalDivider(color = AppTheme.Hairline)
+            DropdownMenuItem(text = { Text("Alle Folgen zurücksetzen") }, onClick = { onResetAll(); menu = false })
+            DropdownMenuItem(text = { Text("Alle Folgen entfernen") }, onClick = { onDeleteAll(); menu = false })
+        }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun EpisodeCard(
+    f: SubtitleFile,
+    onOpen: () -> Unit, onPlayVideo: () -> Unit, onRefreshPoster: () -> Unit, onEditPosterQuery: () -> Unit,
+    onReset: () -> Unit, onDelete: () -> Unit, onLanguage: (String?) -> Unit,
+) {
+    var menu by remember { mutableStateOf(false) }
+    Row(Modifier.fillMaxWidth().padding(start = 18.dp)) {
+        Box(Modifier.width(2.dp).height(64.dp).background(AppTheme.Hairline))
+        Card(
+            shape = RoundedCornerShape(12.dp),
+            colors = CardDefaults.cardColors(containerColor = AppTheme.DarkSurface2),
+            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+            modifier = Modifier.fillMaxWidth().padding(start = 10.dp).height(64.dp).combinedClickable(onClick = onOpen, onLongClick = { menu = true }),
+        ) {
+            Row(Modifier.fillMaxSize().padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(
+                    SeriesGrouping.episodeOf(f)?.label ?: "–", fontFamily = AppTheme.Mono, fontWeight = FontWeight.Bold,
+                    fontSize = 13.sp, color = AppTheme.Accent,
+                )
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(f.name.substringBeforeLast('.'), fontFamily = AppTheme.Body, fontSize = 13.sp, color = AppTheme.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    val progress = if (f.lastPositionMs > 0) "Zuletzt bei ${formatClock(f.lastPositionMs)}" else "Noch nicht gestartet"
+                    val sync = if (f.offsetMs != 0L) " · Sync ${formatOffset(f.offsetMs)}" else ""
+                    Text(progress + sync, fontFamily = AppTheme.Mono, fontSize = 10.sp, color = AppTheme.TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                Text(Languages.flag(f.language), fontSize = 14.sp)
+            }
+            FileMenu(
+                expanded = menu, onDismiss = { menu = false },
+                onPlayVideo = onPlayVideo, onRefreshPoster = onRefreshPoster, onEditPosterQuery = onEditPosterQuery,
+                onLanguage = onLanguage, onReset = onReset, onDelete = onDelete,
+            )
+        }
     }
 }

@@ -45,6 +45,11 @@ class HomeViewModel(private val repo: SubtitleRepository) : ViewModel() {
             LibraryQuery.apply(all, q, sort, filter, lang)
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
+    // Aufgeklappte Serien (Schlüssel der Gruppen)
+    private val _expanded = MutableStateFlow<Set<String>>(emptySet())
+    val expanded: StateFlow<Set<String>> = _expanded
+    fun toggleGroup(key: String) { _expanded.value = _expanded.value.let { if (key in it) it - key else it + key } }
+
     init { viewModelScope.launch { repo.backfillPosters() } }
 
     private val _message = MutableStateFlow<String?>(null)
@@ -73,6 +78,21 @@ class HomeViewModel(private val repo: SubtitleRepository) : ViewModel() {
         viewModelScope.launch {
             repo.delete(file)
             _undo.value = UndoEvent("„${file.mediaTitle ?: file.name}“ entfernt") { viewModelScope.launch { repo.restore(file) } }
+        }
+    }
+
+    fun deleteAll(files: List<SubtitleFile>, label: String) {
+        viewModelScope.launch {
+            files.forEach { repo.delete(it) }
+            _undo.value = UndoEvent("$label (${files.size} Folgen) entfernt") { viewModelScope.launch { files.forEach { repo.restore(it) } } }
+        }
+    }
+
+    fun resetAll(files: List<SubtitleFile>, label: String) {
+        viewModelScope.launch {
+            val before = files.mapNotNull { repo.get(it.id) }
+            before.forEach { repo.update(it.copy(lastPositionMs = 0, offsetMs = 0, playbackSpeed = 1f, wasRunning = false, lastSavedWallMs = null)) }
+            _undo.value = UndoEvent("$label (${before.size} Folgen) zurückgesetzt") { viewModelScope.launch { before.forEach { repo.update(it) } } }
         }
     }
 
