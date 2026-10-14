@@ -4,11 +4,15 @@ import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.cinemasub.app.data.LibraryFilter
+import com.cinemasub.app.data.LibraryQuery
+import com.cinemasub.app.data.SortMode
 import com.cinemasub.app.data.SubtitleFile
 import com.cinemasub.app.data.SubtitleRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -18,6 +22,28 @@ data class UndoEvent(val message: String, val undo: () -> Unit)
 class HomeViewModel(private val repo: SubtitleRepository) : ViewModel() {
     val files: StateFlow<List<SubtitleFile>> =
         repo.files.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    // Suche, Sortierung und Filter
+    private val _query = MutableStateFlow("")
+    val query: StateFlow<String> = _query
+    private val _sort = MutableStateFlow(SortMode.RECENT)
+    val sort: StateFlow<SortMode> = _sort
+    private val _filter = MutableStateFlow(LibraryFilter.ALL)
+    val filter: StateFlow<LibraryFilter> = _filter
+    private val _language = MutableStateFlow<String?>(null)
+    val language: StateFlow<String?> = _language
+
+    fun setQuery(q: String) { _query.value = q }
+    fun setSort(s: SortMode) { _sort.value = s }
+    fun setFilter(f: LibraryFilter) { _filter.value = f }
+    fun setLanguage(code: String?) { _language.value = code }
+    fun clearFilters() { _query.value = ""; _filter.value = LibraryFilter.ALL; _language.value = null }
+
+    /** Die sichtbare Liste nach Suche, Filter und Sortierung. */
+    val visible: StateFlow<List<SubtitleFile>> =
+        combine(repo.files, _query, _sort, _filter, _language) { all, q, sort, filter, lang ->
+            LibraryQuery.apply(all, q, sort, filter, lang)
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     init { viewModelScope.launch { repo.backfillPosters() } }
 

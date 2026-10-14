@@ -27,13 +27,36 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.cinemasub.app.data.Languages
+import com.cinemasub.app.data.LibraryFilter
+import com.cinemasub.app.data.SortMode
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.Sort
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.ui.graphics.SolidColor
 import com.cinemasub.app.data.SubtitleFile
 import dev.anilbeesetti.nextplayer.feature.player.PlayerActivity
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(vm: HomeViewModel, onOpen: (String) -> Unit) {
-    val files by vm.files.collectAsState()
+    val allFiles by vm.files.collectAsState()
+    val files by vm.visible.collectAsState()
+    val query by vm.query.collectAsState()
+    val sort by vm.sort.collectAsState()
+    val filter by vm.filter.collectAsState()
+    val language by vm.language.collectAsState()
+    var searching by rememberSaveable { mutableStateOf(false) }
+    var sortMenu by remember { mutableStateOf(false) }
+    val searchFocus = remember { FocusRequester() }
+    val filtering = query.isNotBlank() || filter != LibraryFilter.ALL || language != null
     val message by vm.message.collectAsState()
     val undo by vm.undo.collectAsState()
     val snackbar = remember { SnackbarHostState() }
@@ -65,8 +88,48 @@ fun HomeScreen(vm: HomeViewModel, onOpen: (String) -> Unit) {
         containerColor = Color.Transparent,
         topBar = {
             TopAppBar(
-                title = { Text("CINEMASUB", fontFamily = AppTheme.Display, fontSize = 30.sp, letterSpacing = 2.sp) },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent, titleContentColor = AppTheme.Accent),
+                title = {
+                    if (searching) {
+                        BasicTextField(
+                            value = query, onValueChange = vm::setQuery, singleLine = true,
+                            textStyle = androidx.compose.ui.text.TextStyle(fontFamily = AppTheme.Body, fontSize = 18.sp, color = AppTheme.TextPrimary),
+                            cursorBrush = SolidColor(AppTheme.Accent),
+                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                            modifier = Modifier.fillMaxWidth().focusRequester(searchFocus),
+                            decorationBox = { inner ->
+                                Box {
+                                    if (query.isEmpty()) Text("Titel suchen …", fontFamily = AppTheme.Body, fontSize = 18.sp, color = AppTheme.TextSecondary)
+                                    inner()
+                                }
+                            },
+                        )
+                        LaunchedEffect(Unit) { searchFocus.requestFocus() }
+                    } else {
+                        Text("CINEMASUB", fontFamily = AppTheme.Display, fontSize = 30.sp, letterSpacing = 2.sp)
+                    }
+                },
+                actions = {
+                    if (searching) {
+                        IconButton(onClick = { vm.setQuery(""); searching = false }) { Icon(Icons.Rounded.Close, "Suche schließen") }
+                    } else {
+                        IconButton(onClick = { searching = true }) { Icon(Icons.Rounded.Search, "Suchen") }
+                    }
+                    Box {
+                        IconButton(onClick = { sortMenu = true }) { Icon(Icons.AutoMirrored.Rounded.Sort, "Sortieren") }
+                        DropdownMenu(expanded = sortMenu, onDismissRequest = { sortMenu = false }, containerColor = AppTheme.DarkSurface2) {
+                            SortMode.entries.forEach { mode ->
+                                DropdownMenuItem(
+                                    text = { Text((if (mode == sort) "✓  " else "     ") + mode.label) },
+                                    onClick = { vm.setSort(mode); sortMenu = false },
+                                )
+                            }
+                        }
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = Color.Transparent, titleContentColor = AppTheme.Accent,
+                    actionIconContentColor = AppTheme.TextPrimary,
+                ),
             )
         },
         snackbarHost = { SnackbarHost(snackbar) },
@@ -81,7 +144,7 @@ fun HomeScreen(vm: HomeViewModel, onOpen: (String) -> Unit) {
             }
         },
     ) { padding ->
-        if (files.isEmpty()) {
+        if (allFiles.isEmpty()) {
             Box(Modifier.fillMaxSize().padding(padding).padding(32.dp), contentAlignment = Alignment.Center) {
                 Text(
                     "Noch keine Untertitel.\nFüge eine .srt-Datei hinzu und lies im Kino mit.",
@@ -93,10 +156,30 @@ fun HomeScreen(vm: HomeViewModel, onOpen: (String) -> Unit) {
         } else {
             LazyColumn(
                 Modifier.fillMaxSize().padding(padding),
-                contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 96.dp),
+                contentPadding = PaddingValues(16.dp, 0.dp, 16.dp, 96.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                val resume = files.firstOrNull()?.takeIf { it.lastPositionMs > 0 && it.lastUsedAt != null }
+                item(key = "filters") {
+                    FilterBar(
+                        filter = filter, onFilter = vm::setFilter,
+                        languages = allFiles.mapNotNull { it.language }.distinct(), language = language, onLanguage = vm::setLanguage,
+                    )
+                }
+                item(key = "count") {
+                    Text(
+                        if (files.size == allFiles.size) "${allFiles.size} Titel" else "${files.size} von ${allFiles.size} Titeln",
+                        fontFamily = AppTheme.Mono, fontSize = 11.sp, color = AppTheme.TextSecondary,
+                    )
+                }
+                if (files.isEmpty()) item(key = "empty") {
+                    Column(Modifier.fillMaxWidth().padding(vertical = 40.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text("Keine Treffer", fontFamily = AppTheme.Display, fontSize = 28.sp, color = AppTheme.TextPrimary)
+                        Spacer(Modifier.height(6.dp))
+                        Text("Passe Suche oder Filter an.", fontFamily = AppTheme.Body, color = AppTheme.TextSecondary)
+                        if (filtering) TextButton(onClick = { vm.clearFilters() }) { Text("Filter zurücksetzen") }
+                    }
+                }
+                val resume = files.firstOrNull()?.takeIf { !filtering && sort == SortMode.RECENT && it.lastPositionMs > 0 && it.lastUsedAt != null }
                 if (resume != null) item(key = "resume-${resume.id}") { ResumeCard(resume, onOpen = { onOpen(resume.id) }) }
                 items(files.filter { it.id != resume?.id }, key = { it.id }) { f ->
                     FileCard(
@@ -269,6 +352,33 @@ private fun ResumeCard(f: SubtitleFile, onOpen: () -> Unit) {
                 Modifier.padding(end = 14.dp).size(46.dp).clip(RoundedCornerShape(23.dp)).background(AppTheme.Accent),
                 contentAlignment = Alignment.Center,
             ) { Text("▶", color = AppTheme.DarkBg, fontSize = 20.sp) }
+        }
+    }
+}
+
+
+@Composable
+private fun FilterBar(
+    filter: LibraryFilter, onFilter: (LibraryFilter) -> Unit,
+    languages: List<String>, language: String?, onLanguage: (String?) -> Unit,
+) {
+    val colors = FilterChipDefaults.filterChipColors(
+        containerColor = AppTheme.DarkSurface, labelColor = AppTheme.TextSecondary,
+        selectedContainerColor = AppTheme.Accent, selectedLabelColor = AppTheme.DarkBg,
+    )
+    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(vertical = 8.dp)) {
+        items(LibraryFilter.entries.toList()) { f ->
+            FilterChip(
+                selected = f == filter, onClick = { onFilter(f) },
+                label = { Text(f.label, fontFamily = AppTheme.Body, fontWeight = FontWeight.Medium) },
+                colors = colors, border = null,
+            )
+        }
+        if (languages.size > 1) items(languages) { code ->
+            FilterChip(
+                selected = code == language, onClick = { onLanguage(if (code == language) null else code) },
+                label = { Text(Languages.flag(code)) }, colors = colors, border = null,
+            )
         }
     }
 }
