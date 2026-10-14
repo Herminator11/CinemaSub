@@ -28,8 +28,6 @@ import androidx.compose.ui.unit.sp
 import com.cinemasub.app.data.Languages
 import com.cinemasub.app.data.SubtitleFile
 import dev.anilbeesetti.nextplayer.feature.player.PlayerActivity
-import java.text.DateFormat
-import java.util.Date
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -183,9 +181,10 @@ private fun FileCard(
                     }
                     Text(Languages.flag(f.language), fontSize = 13.sp)
                 }
-                val used = f.lastUsedAt?.let { DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(it)) } ?: "noch nie"
+                val progress = if (f.lastPositionMs > 0) "Zuletzt bei ${formatClock(f.lastPositionMs)}" else "Noch nicht gestartet"
+                val sync = if (f.offsetMs != 0L) " · Sync ${formatOffset(f.offsetMs)}" else ""
                 Text(
-                    "$used · ${formatOffset(f.offsetMs)} · ${formatClock(f.lastPositionMs)}",
+                    progress + sync,
                     fontFamily = AppTheme.Mono, fontSize = 10.sp, color = AppTheme.TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
             }

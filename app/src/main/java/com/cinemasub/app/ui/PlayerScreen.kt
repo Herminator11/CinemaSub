@@ -58,16 +58,24 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
-private val ControlBg = Color(0xFF171717)
-private val ControlPressed = Color(0xFF333333)
+private val ControlBg = AppTheme.DarkSurface2
+private val ControlPressed = Color(0xFF2B3548)
 
 @Composable
 fun PlayerScreen(vm: PlayerViewModel, onExit: () -> Unit) {
+    // Ohne Surface ist LocalContentColor schwarz – im Player gilt überall Weiß als Standard-Textfarbe.
+    CompositionLocalProvider(LocalContentColor provides Color.White) {
+        PlayerContent(vm, onExit)
+    }
+}
+
+@Composable
+private fun PlayerContent(vm: PlayerViewModel, onExit: () -> Unit) {
     val loaded by vm.loaded.collectAsState()
     val error by vm.error.collectAsState()
 
     if (error != null) {
-        Column(Modifier.fillMaxSize().padding(32.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(Modifier.fillMaxSize().background(Color.Black).padding(32.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
             Text(error!!, textAlign = TextAlign.Center)
             Spacer(Modifier.height(16.dp))
             Button(onClick = onExit) { Text("Zurück") }
@@ -75,7 +83,7 @@ fun PlayerScreen(vm: PlayerViewModel, onExit: () -> Unit) {
         return
     }
     if (!loaded) {
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+        Box(Modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
         return
     }
     CinemaPlayer(vm, onExit)
@@ -437,7 +445,7 @@ private fun LabeledChip(icon: ImageVector, label: String, onClick: () -> Unit) {
 private fun SpeedPanel(current: Float, onPick: (Float) -> Unit, modifier: Modifier = Modifier) {
     Column(
         modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp))
-            .background(Color(0xFF111111)).clickable(enabled = false) {}.padding(16.dp),
+            .background(AppTheme.DarkSurface).clickable(enabled = false) {}.padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text("Wiedergabegeschwindigkeit", fontFamily = AppTheme.Display, fontSize = 24.sp, color = Color.White)
@@ -459,18 +467,18 @@ private fun SettingsPanel(
 ) {
     Column(
         modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp))
-            .background(Color(0xFF111111)).clickable(enabled = false) {}
+            .background(AppTheme.DarkSurface).clickable(enabled = false) {}
             .verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Synchronisation", Modifier.weight(1f), fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+            Text("SYNCHRONISATION", Modifier.weight(1f), fontFamily = AppTheme.Display, fontSize = 26.sp, letterSpacing = 1.sp, color = AppTheme.TextPrimary)
             CinemaButton("Fertig", onClose)
         }
-        Text(formatOffset(offsetMs), Modifier.fillMaxWidth(), textAlign = TextAlign.Center, fontSize = 34.sp, fontWeight = FontWeight.Bold)
+        Text(formatOffset(offsetMs), Modifier.fillMaxWidth(), textAlign = TextAlign.Center, fontFamily = AppTheme.Mono, fontSize = 34.sp, fontWeight = FontWeight.Bold, color = AppTheme.Accent)
         Text(
             "Verschiebt die Untertitel gegenüber der Filmzeit. Positiv = Untertitel erscheinen später.",
-            fontSize = 12.sp, color = Color.White.copy(alpha = 0.55f), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(),
+            fontSize = 12.sp, color = AppTheme.TextSecondary, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(),
         )
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally)) {
             RepeatButton("−5 s", { vm.adjustOffset(-5000) }, minWidth = 56.dp)
@@ -483,7 +491,7 @@ private fun SettingsPanel(
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
             CinemaButton("Offset zurücksetzen", { vm.setOffset(0) })
         }
-        HorizontalDivider(color = Color(0xFF333333))
+        HorizontalDivider(color = AppTheme.Hairline)
 
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("Schriftgröße  $fontSize", Modifier.weight(1f))
@@ -494,7 +502,7 @@ private fun SettingsPanel(
         Text("Kino-Helligkeit  $brightness %")
         Slider(
             value = brightness.toFloat(), onValueChange = { vm.setBrightness(it.toInt()) }, valueRange = 1f..100f,
-            colors = SliderDefaults.colors(thumbColor = Color.White, activeTrackColor = Color.White, inactiveTrackColor = Color(0xFF444444)),
+            colors = SliderDefaults.colors(thumbColor = AppTheme.Accent, activeTrackColor = AppTheme.Accent, inactiveTrackColor = AppTheme.DarkSurface2),
         )
         Text("Geschwindigkeit")
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -504,7 +512,10 @@ private fun SettingsPanel(
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("Bildschirm bleibt an", Modifier.weight(1f))
-            Switch(checked = keepOn, onCheckedChange = { vm.setKeepScreenOn(it) })
+            Switch(
+                checked = keepOn, onCheckedChange = { vm.setKeepScreenOn(it) },
+                colors = SwitchDefaults.colors(checkedThumbColor = AppTheme.DarkBg, checkedTrackColor = AppTheme.Accent),
+            )
         }
         Spacer(Modifier.height(8.dp))
     }
@@ -516,10 +527,15 @@ private fun CinemaButton(
 ) {
     Box(
         modifier.widthIn(min = minWidth).clip(RoundedCornerShape(12.dp))
-            .background(if (highlighted) Color(0xFF3A3A3A) else ControlBg)
+            .background(if (highlighted) AppTheme.Accent else ControlBg)
             .clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 12.dp),
         contentAlignment = Alignment.Center,
-    ) { Text(label, fontSize = 16.sp, maxLines = 1) }
+    ) {
+        Text(
+            label, fontFamily = AppTheme.Body, fontWeight = FontWeight.Medium, fontSize = 16.sp, maxLines = 1,
+            color = if (highlighted) AppTheme.DarkBg else AppTheme.TextPrimary,
+        )
+    }
 }
 
 /** Button, der bei gedrückt halten wiederholt auslöst. */
@@ -549,7 +565,7 @@ private fun RepeatButton(label: String, onAction: () -> Unit, modifier: Modifier
             }
             .padding(horizontal = 12.dp, vertical = 12.dp),
         contentAlignment = Alignment.Center,
-    ) { Text(label, fontSize = 16.sp, maxLines = 1) }
+    ) { Text(label, fontFamily = AppTheme.Body, fontWeight = FontWeight.Medium, fontSize = 16.sp, maxLines = 1, color = AppTheme.TextPrimary) }
 }
 
 /** Touch-Lock: schluckt alle Eingaben; Entsperren nur durch 1 s langes Halten des Schloss-Symbols. */
