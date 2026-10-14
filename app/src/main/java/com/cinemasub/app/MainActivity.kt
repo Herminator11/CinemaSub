@@ -21,6 +21,8 @@ import com.cinemasub.app.ui.CinemaTheme
 import com.cinemasub.app.ui.FindSubtitlesScreen
 import com.cinemasub.app.ui.FindSubtitlesViewModel
 import com.cinemasub.app.ui.HomeScreen
+import com.cinemasub.app.ui.SettingsScreen
+import com.cinemasub.app.ui.SettingsViewModel
 import com.cinemasub.app.ui.HomeViewModel
 import com.cinemasub.app.ui.PlayerScreen
 import com.cinemasub.app.ui.PlayerViewModel
@@ -64,13 +66,17 @@ class MainActivity : ComponentActivity() {
             CinemaTheme {
                 var openId by rememberSaveable { mutableStateOf<String?>(null) }
                 var finding by rememberSaveable { mutableStateOf(false) }
+                var inSettings by rememberSaveable { mutableStateOf(false) }
                 val id = openId
-                if (id == null && finding) {
+                if (id == null && inSettings) {
+                    val vm: SettingsViewModel = viewModel(factory = SettingsViewModel.Factory(repo))
+                    SettingsScreen(vm, onBack = { inSettings = false })
+                } else if (id == null && finding) {
                     val vm: FindSubtitlesViewModel = viewModel(factory = FindSubtitlesViewModel.Factory(repo))
                     FindSubtitlesScreen(vm, onBack = { finding = false }, onOpen = { finding = false; openId = it })
                 } else if (id == null) {
                     val vm: HomeViewModel = viewModel(factory = HomeViewModel.Factory(repo))
-                    HomeScreen(vm, onOpen = { openId = it }, onFind = { finding = true })
+                    HomeScreen(vm, onOpen = { openId = it }, onFind = { finding = true }, onSettings = { inSettings = true })
                 } else {
                     val vm: PlayerViewModel = viewModel(key = id, factory = PlayerViewModel.Factory(repo, id))
                     PlayerScreen(vm, onExit = { openId = null })

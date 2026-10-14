@@ -14,7 +14,7 @@ import kotlinx.coroutines.withContext
 import java.nio.charset.Charset
 import java.util.UUID
 
-class SubtitleRepository(private val context: Context, private val dao: SubtitleFileDao) {
+class SubtitleRepository(private val context: Context, private val dao: SubtitleFileDao, val settings: SettingsRepository) {
 
     private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
@@ -58,10 +58,123 @@ class SubtitleRepository(private val context: Context, private val dao: Subtitle
                 releaseYear = match.year,
                 posterPath = match.posterPath,
                 posterChecked = true,
+                fontSizePx = settings.settings.value.defaultFontSize,
+                brightnessPercent = settings.settings.value.defaultBrightness,
+                keepScreenOn = settings.settings.value.keepScreenOn,
             )
             dao.insert(file)
             file
         }
+
+    // --- Sicherung ---
+
+    private val subtitleDir: java.io.File get() = java.io.File(context.filesDir, "subtitles").apply { mkdirs() }
+
+    /** Schreibt Bibliothek, Einstellungen und alle lesbaren Untertiteldateien in ein ZIP. `library.json` steht zuerst. */
+    suspend fun exportBackup(out: java.io.OutputStream): Int = withContext(Dispatchers.IO) {
+        val files = dao.getAll()
+        val entries = files.map { f ->
+            val readable = runCatching { context.contentResolver.openInputStream(Uri.parse(f.uri))?.use { it.read() >= -1 } == true }.getOrDefault(false)
+            val ext = f.name.substringAfterLast('.', "srt").lowercase().takeIf { it == "srt" || it == "vtt" } ?: "srt"
+            BackupEntry(f, if (readable) "subtitles/${f.id}.$ext" else null)
+        }
+        java.util.zip.ZipOutputStream(out.buffered()).use { zip ->
+            zip.putNextEntry(java.util.zip.ZipEntry(BackupCodec.LIBRARY_NAME))
+            zip.write(BackupCodec.encode(entries, settings.settings.value, System.currentTimeMillis()).toByteArray(Charsets.UTF_8))
+            zip.closeEntry()
+            entries.forEach { e ->
+                val name = e.contentName ?: return@forEach
+                zip.putNextEntry(java.util.zip.ZipEntry(name))
+                context.contentResolver.openInputStream(Uri.parse(e.file.uri))?.use { it.copyTo(zip) }
+                zip.closeEntry()
+            }
+        }
+        entries.size
+    }
+
+    /** Stellt eine Sicherung zusammenführend wieder her (siehe [BackupCodec.decide]). Wirft bei ungültigen Dateien. */
+    suspend fun importBackup(input: java.io.InputStream): ImportResult = withContext(Dispatchers.IO) {
+        val maxFile = 8 * 1024 * 1024
+        var data: BackupData? = null
+        val plan = HashMap<String, Pair<BackupEntry, MergeAction>>() // contentName -> Eintrag
+        val restored = HashMap<String, SubtitleFile>()                // id -> Datei mit neuer lokaler URI
+        var added = 0; var updated = 0; var skipped = 0
+        val existing = dao.getAll().associateBy { it.id }
+
+        java.util.zip.ZipInputStream(input.buffered()).use { zip ->
+            while (true) {
+                val entry = zip.nextEntry ?: break
+                if (entry.isDirectory) continue
+                if (entry.name == BackupCodec.LIBRARY_NAME) {
+                    val bytes = readLimited(zip, 20 * 1024 * 1024) ?: throw IllegalArgumentException("Die Sicherung ist beschädigt (library.json zu groß)")
+                    val parsed = BackupCodec.decode(bytes.toString(Charsets.UTF_8))
+                    data = parsed
+                    parsed.entries.forEach { e ->
+                        val action = BackupCodec.decide(existing[e.file.id], e.file)
+                        e.contentName?.let { plan[it] = e to action }
+                    }
+                } else {
+                    // Die Zieldatei benennen wir selbst – der Pfad aus dem ZIP wird nie zum Schreiben verwendet.
+                    val (e, action) = plan[entry.name] ?: continue
+                    if (data == null || action == MergeAction.SKIP) continue
+                    val ext = if (entry.name.endsWith(".vtt", ignoreCase = true)) "vtt" else "srt"
+                    val target = java.io.File(subtitleDir, "${e.file.id}.$ext")
+                    val bytes = readLimited(zip, maxFile) ?: continue
+                    target.writeBytes(bytes)
+                    restored[e.file.id] = e.file.copy(uri = Uri.fromFile(target).toString())
+                }
+            }
+        }
+        val parsed = data ?: throw IllegalArgumentException("Die Datei enthält keine ${BackupCodec.LIBRARY_NAME}")
+        var missing = 0
+        parsed.entries.forEach { e ->
+            val id = e.file.id
+            val action = BackupCodec.decide(existing[id], e.file)
+            if (action == MergeAction.SKIP) { skipped++; return@forEach }
+            val restoredFile = restored[id]
+            val keepExistingFile = restoredFile == null && action == MergeAction.UPDATE && existing[id] != null
+            val file = when {
+                restoredFile != null -> restoredFile
+                keepExistingFile -> e.file.copy(uri = existing.getValue(id).uri)
+                else -> e.file
+            }
+            if (restoredFile == null && !keepExistingFile) missing++
+            dao.insert(file)
+            if (action == MergeAction.ADD) added++ else updated++
+        }
+        settings.update { parsed.settings }
+        ImportResult(added, updated, skipped, missing)
+    }
+
+    /** Liest höchstens [max] Bytes; null, wenn der Eintrag größer ist (Schutz vor manipulierten ZIPs). */
+    private fun readLimited(input: java.io.InputStream, max: Int): ByteArray? {
+        val out = java.io.ByteArrayOutputStream()
+        val buf = ByteArray(16 * 1024)
+        while (true) {
+            val n = input.read(buf)
+            if (n < 0) break
+            out.write(buf, 0, n)
+            if (out.size() > max) return null
+        }
+        return out.toByteArray()
+    }
+
+    // --- Speicher ---
+
+    data class StorageInfo(val files: Int, val bytes: Long, val orphanFiles: Int, val orphanBytes: Long)
+
+    suspend fun storageInfo(): StorageInfo = withContext(Dispatchers.IO) {
+        val used = dao.getAll().map { it.uri }.toSet()
+        val all = subtitleDir.listFiles().orEmpty().filter { it.isFile }
+        val orphans = all.filter { Uri.fromFile(it).toString() !in used }
+        StorageInfo(all.size, all.sumOf { it.length() }, orphans.size, orphans.sumOf { it.length() })
+    }
+
+    /** Löscht heruntergeladene Dateien, die zu keinem Titel mehr gehören. Gibt die Zahl der gelöschten Dateien zurück. */
+    suspend fun cleanupOrphans(): Int = withContext(Dispatchers.IO) {
+        val used = dao.getAll().map { it.uri }.toSet()
+        subtitleDir.listFiles().orEmpty().filter { it.isFile && Uri.fromFile(it).toString() !in used }.count { it.delete() }
+    }
 
     /** Importiert eine per SAF gewählte Datei. Wirft bei unlesbaren/leeren Dateien. */
     suspend fun import(uri: Uri): SubtitleFile = withContext(Dispatchers.IO) {
@@ -77,6 +190,9 @@ class SubtitleRepository(private val context: Context, private val dao: Subtitle
             uri = uri.toString(),
             language = Languages.detect(name),
             createdAt = System.currentTimeMillis(),
+            fontSizePx = settings.settings.value.defaultFontSize,
+            brightnessPercent = settings.settings.value.defaultBrightness,
+            keepScreenOn = settings.settings.value.keepScreenOn,
         )
         dao.insert(file)
         appScope.launch { lookupPoster(file) }

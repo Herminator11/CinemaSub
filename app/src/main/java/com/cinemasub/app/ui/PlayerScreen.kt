@@ -18,6 +18,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Forward5
+import androidx.compose.material.icons.rounded.Forward10
+import androidx.compose.material.icons.rounded.Forward30
+import androidx.compose.material.icons.rounded.Replay10
+import androidx.compose.material.icons.rounded.Replay30
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
@@ -108,6 +112,8 @@ private fun CinemaPlayer(vm: PlayerViewModel, onExit: () -> Unit) {
     val keepOn by vm.keepScreenOn.collectAsState()
     val index by vm.currentIndex.collectAsState()
     val countdown by vm.countdownMs.collectAsState()
+    val appSettings by vm.settings.collectAsState()
+    val currentSettings by rememberUpdatedState(appSettings)
     val entry = vm.entryAt(index)
 
     var controlsVisible by remember { mutableStateOf(true) }
@@ -127,9 +133,10 @@ private fun CinemaPlayer(vm: PlayerViewModel, onExit: () -> Unit) {
     fun leave() { vm.pauseAndSave(); onExit() }
     fun skip(dir: Int) {
         val now = System.currentTimeMillis()
-        streakTotal = if (dir == streakDir && now - streakAt < 900) streakTotal + 5 else 5
+        val step = currentSettings.skipSeconds
+        streakTotal = if (dir == streakDir && now - streakAt < 900) streakTotal + step else step
         streakDir = dir; streakAt = now
-        vm.seekBy(dir * 5000L)
+        vm.seekBy(dir * step * 1000L)
         flashId++
     }
     LaunchedEffect(flashId) {
@@ -189,7 +196,7 @@ private fun CinemaPlayer(vm: PlayerViewModel, onExit: () -> Unit) {
             if (!controlsVisible) {
                 Text(
                     "${formatClock(filmMs)}" +
-                        (if (speed != 1f || boosting) " · ${if (boosting) "2×" else formatSpeed(speed)}" else "") +
+                        (if (speed != 1f || boosting) " · ${if (boosting) formatSpeed(appSettings.boostSpeed) else formatSpeed(speed)}" else "") +
                         (if (running) "" else " · ⏸"),
                     Modifier.padding(top = 10.dp),
                     fontFamily = AppTheme.Mono, fontSize = 12.sp, color = Color.White.copy(alpha = 0.4f),
@@ -225,7 +232,7 @@ private fun CinemaPlayer(vm: PlayerViewModel, onExit: () -> Unit) {
         }
 
         // Gestenebene: Tippen = Bedienelemente, Doppeltippen links/rechts = ∓5 s (weiteres Tippen addiert, wie YouTube),
-        // Doppeltippen Mitte = Play/Pause, Halten = 2×, Wischen horizontal = Spulen, links vertikal = Helligkeit
+        // Doppeltippen Mitte = Play/Pause, Halten = Tempo-Boost, Wischen horizontal = Spulen, links vertikal = Helligkeit
         Box(
             Modifier
                 .fillMaxSize()
@@ -256,7 +263,7 @@ private fun CinemaPlayer(vm: PlayerViewModel, onExit: () -> Unit) {
                     var stepsDone = 0
                     var brightnessAcc = 0f
                     var leftHalf = false
-                    val stepPx = 120.dp.toPx()
+                    
                     detectDragGestures(
                         onDragStart = { o ->
                             axis = 0; sumX = 0f; sumY = 0f; stepsDone = 0
@@ -270,9 +277,10 @@ private fun CinemaPlayer(vm: PlayerViewModel, onExit: () -> Unit) {
                                 axis = if (kotlin.math.abs(sumX) > kotlin.math.abs(sumY)) 1 else 2
                             }
                             if (axis == 1) {
+                                val stepPx = currentSettings.swipeSensitivity.stepDp.dp.toPx()
                                 val steps = (sumX / stepPx).toInt()
                                 if (steps != stepsDone) {
-                                    vm.seekBy((steps - stepsDone) * 5000L)
+                                    vm.seekBy((steps - stepsDone) * currentSettings.skipSeconds * 1000L)
                                     stepsDone = steps
                                 }
                             } else if (axis == 2 && leftHalf) {
@@ -296,7 +304,7 @@ private fun CinemaPlayer(vm: PlayerViewModel, onExit: () -> Unit) {
                 Modifier.padding(horizontal = 28.dp).size(96.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.16f)),
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
             ) {
-                Icon(if (streakDir < 0) Icons.Rounded.Replay5 else Icons.Rounded.Forward5, null, tint = Color.White, modifier = Modifier.size(34.dp))
+                Icon(skipIcon(streakDir < 0, appSettings.skipSeconds), null, tint = Color.White, modifier = Modifier.size(34.dp))
                 Text("${if (streakDir < 0) "−" else "+"}$streakTotal s", fontFamily = AppTheme.Mono, fontSize = 13.sp, color = Color.White)
             }
         }
@@ -304,7 +312,7 @@ private fun CinemaPlayer(vm: PlayerViewModel, onExit: () -> Unit) {
         // 2×-Halten-Anzeige
         AnimatedVisibility(boosting, Modifier.align(Alignment.TopCenter).padding(top = 16.dp), enter = fadeIn(), exit = fadeOut()) {
             Text(
-                "▶▶  2×", Modifier.clip(RoundedCornerShape(20.dp)).background(Color.Black.copy(alpha = 0.6f)).padding(horizontal = 16.dp, vertical = 8.dp),
+                "▶▶  ${formatSpeed(appSettings.boostSpeed)}", Modifier.clip(RoundedCornerShape(20.dp)).background(Color.Black.copy(alpha = 0.6f)).padding(horizontal = 16.dp, vertical = 8.dp),
                 fontFamily = AppTheme.Mono, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = Color.White,
             )
         }
@@ -325,6 +333,7 @@ private fun CinemaPlayer(vm: PlayerViewModel, onExit: () -> Unit) {
                     vm, running, filmMs, speed,
                     onTouch = ::touch,
                     countdownActive = countdown != null,
+                    skipSeconds = appSettings.skipSeconds,
                     onTimer = { if (countdown != null) vm.cancelCountdown() else showTimer = true; touch() },
                     onSpeed = { showSpeed = true },
                     onSync = { showPanel = true },
@@ -396,7 +405,7 @@ private fun TopBar(title: String, onBack: () -> Unit, modifier: Modifier = Modif
 @Composable
 private fun BottomControls(
     vm: PlayerViewModel, running: Boolean, filmMs: Long, speed: Float,
-    countdownActive: Boolean, onTimer: () -> Unit,
+    countdownActive: Boolean, skipSeconds: Int, onTimer: () -> Unit,
     onTouch: () -> Unit, onSpeed: () -> Unit, onSync: () -> Unit, onRotate: () -> Unit, onLock: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -415,12 +424,12 @@ private fun BottomControls(
             Modifier.fillMaxWidth().padding(vertical = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(28.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically,
         ) {
-            RepeatIconButton(Icons.Rounded.Replay5, "5 Sekunden zurück", { vm.seekBy(-5000); onTouch() })
+            RepeatIconButton(skipIcon(true, skipSeconds), "$skipSeconds Sekunden zurück", { vm.seekBy(-skipSeconds * 1000L); onTouch() })
             Box(
                 Modifier.size(68.dp).clip(CircleShape).background(Color.White).clickable { vm.togglePlay(); onTouch() },
                 contentAlignment = Alignment.Center,
             ) { Icon(if (running) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, if (running) "Pause" else "Start", tint = Color.Black, modifier = Modifier.size(40.dp)) }
-            RepeatIconButton(Icons.Rounded.Forward5, "5 Sekunden vor", { vm.seekBy(5000); onTouch() })
+            RepeatIconButton(skipIcon(false, skipSeconds), "$skipSeconds Sekunden vor", { vm.seekBy(skipSeconds * 1000L); onTouch() })
         }
         FlowRow(
             Modifier.fillMaxWidth().padding(top = 4.dp),
@@ -691,4 +700,11 @@ private fun TimerDialog(onStart: (Int) -> Unit, onDismiss: () -> Unit) {
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Abbrechen") } },
     )
+}
+
+
+private fun skipIcon(back: Boolean, seconds: Int): ImageVector = when (seconds) {
+    10 -> if (back) Icons.Rounded.Replay10 else Icons.Rounded.Forward10
+    30 -> if (back) Icons.Rounded.Replay30 else Icons.Rounded.Forward30
+    else -> if (back) Icons.Rounded.Replay5 else Icons.Rounded.Forward5
 }

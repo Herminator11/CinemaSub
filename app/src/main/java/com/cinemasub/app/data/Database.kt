@@ -25,6 +25,9 @@ interface SubtitleFileDao {
     @Query("SELECT * FROM subtitle_files WHERE uri = :uri LIMIT 1")
     suspend fun getByUri(uri: String): SubtitleFile?
 
+    @Query("SELECT * FROM subtitle_files")
+    suspend fun getAll(): List<SubtitleFile>
+
     @Query("SELECT * FROM subtitle_files WHERE posterChecked = 0")
     suspend fun getUnchecked(): List<SubtitleFile>
 

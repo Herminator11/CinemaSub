@@ -32,7 +32,7 @@ data class FindState(
 data class AddedEvent(val title: String, val id: String)
 
 class FindSubtitlesViewModel(private val repo: SubtitleRepository) : ViewModel() {
-    private val _state = MutableStateFlow(FindState())
+    private val _state = MutableStateFlow(FindState(language = repo.settings.settings.value.searchLanguage))
     val state: StateFlow<FindState> = _state
     private val _added = MutableStateFlow<AddedEvent?>(null)
     val added: StateFlow<AddedEvent?> = _added

@@ -37,6 +37,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Sort
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -49,7 +50,7 @@ import dev.anilbeesetti.nextplayer.feature.player.PlayerActivity
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun HomeScreen(vm: HomeViewModel, onOpen: (String) -> Unit, onFind: () -> Unit) {
+fun HomeScreen(vm: HomeViewModel, onOpen: (String) -> Unit, onFind: () -> Unit, onSettings: () -> Unit) {
     val allFiles by vm.files.collectAsState()
     val files by vm.visible.collectAsState()
     val query by vm.query.collectAsState()
@@ -118,6 +119,7 @@ fun HomeScreen(vm: HomeViewModel, onOpen: (String) -> Unit, onFind: () -> Unit) 
                     } else {
                         IconButton(onClick = { searching = true }) { Icon(Icons.Rounded.Search, "Suchen") }
                     }
+                    IconButton(onClick = onSettings) { Icon(Icons.Rounded.Settings, "Einstellungen") }
                     Box {
                         IconButton(onClick = { sortMenu = true }) { Icon(Icons.AutoMirrored.Rounded.Sort, "Sortieren") }
                         DropdownMenu(expanded = sortMenu, onDismissRequest = { sortMenu = false }, containerColor = AppTheme.DarkSurface2) {

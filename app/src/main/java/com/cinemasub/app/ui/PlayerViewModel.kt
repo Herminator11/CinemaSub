@@ -22,6 +22,8 @@ const val DEFAULT_BRIGHTNESS = 15
 
 class PlayerViewModel(private val repo: SubtitleRepository, private val fileId: String) : ViewModel() {
 
+    val settings = repo.settings.settings
+
     private val engine = SynchronizationEngine()
     private var file: SubtitleFile? = null
     private var entries: List<SubtitleEntry> = emptyList()
@@ -151,7 +153,7 @@ class PlayerViewModel(private val repo: SubtitleRepository, private val fileId: 
     fun startBoost() {
         if (speedBeforeBoost != null) return
         speedBeforeBoost = engine.speed
-        engine.setSpeed(2f)
+        engine.setSpeed(settings.value.boostSpeed)
         _boosting.value = true
     }
 
