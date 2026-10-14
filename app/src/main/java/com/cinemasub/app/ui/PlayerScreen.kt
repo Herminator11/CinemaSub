@@ -161,6 +161,42 @@ private fun CinemaPlayer(vm: PlayerViewModel, onExit: () -> Unit) {
     }
 
     Box(Modifier.fillMaxSize().background(Color.Black).safeDrawingPadding()) {
+        // Untertitel
+        Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+            Spacer(Modifier.height(if (controlsVisible) 64.dp else 0.dp))
+            if (!controlsVisible) {
+                Text(
+                    "${formatClock(filmMs)}" +
+                        (if (speed != 1f || boosting) " · ${if (boosting) "2×" else formatSpeed(speed)}" else "") +
+                        (if (running) "" else " · ⏸"),
+                    Modifier.padding(top = 10.dp),
+                    fontFamily = AppTheme.Mono, fontSize = 12.sp, color = Color.White.copy(alpha = 0.4f),
+                )
+            }
+            Box(Modifier.weight(1f).fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(
+                        entry?.text ?: if (filmMs == 0L && !running) "Drücke ▶, sobald der Film beginnt." else "",
+                        modifier = Modifier.fillMaxWidth(),
+                        textAlign = TextAlign.Center,
+                        color = Color.White,
+                        style = TextStyle(
+                            fontSize = fontSize.sp,
+                            lineHeight = (fontSize * 1.22f).sp,
+                            fontWeight = FontWeight.SemiBold,
+                            shadow = Shadow(Color.Black, Offset(0f, 3f), 12f),
+                        ),
+                    )
+                    Spacer(Modifier.height(18.dp))
+                    Text(
+                        entry?.let { "Untertitel #${it.id} · ${formatClock(it.startTimeMs)}" } ?: " ",
+                        fontSize = 14.sp, color = Color.White.copy(alpha = 0.55f),
+                    )
+                }
+            }
+            Spacer(Modifier.height(if (controlsVisible) 210.dp else 0.dp))
+        }
+
         // Gestenebene: Tippen = Bedienelemente, Doppeltippen links/rechts = ∓5 s (weiteres Tippen addiert, wie YouTube),
         // Doppeltippen Mitte = Play/Pause, Halten = 2×, Wischen horizontal = Spulen, links vertikal = Helligkeit
         Box(
@@ -222,42 +258,6 @@ private fun CinemaPlayer(vm: PlayerViewModel, onExit: () -> Unit) {
                     )
                 }
         )
-
-        // Untertitel
-        Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
-            Spacer(Modifier.height(if (controlsVisible) 64.dp else 0.dp))
-            if (!controlsVisible) {
-                Text(
-                    "${formatClock(filmMs)}" +
-                        (if (speed != 1f || boosting) " · ${if (boosting) "2×" else formatSpeed(speed)}" else "") +
-                        (if (running) "" else " · ⏸"),
-                    Modifier.padding(top = 10.dp),
-                    fontFamily = AppTheme.Mono, fontSize = 12.sp, color = Color.White.copy(alpha = 0.4f),
-                )
-            }
-            Box(Modifier.weight(1f).fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.verticalScroll(rememberScrollState())) {
-                    Text(
-                        entry?.text ?: if (filmMs == 0L && !running) "Drücke ▶, sobald der Film beginnt." else "",
-                        modifier = Modifier.fillMaxWidth(),
-                        textAlign = TextAlign.Center,
-                        color = Color.White,
-                        style = TextStyle(
-                            fontSize = fontSize.sp,
-                            lineHeight = (fontSize * 1.22f).sp,
-                            fontWeight = FontWeight.SemiBold,
-                            shadow = Shadow(Color.Black, Offset(0f, 3f), 12f),
-                        ),
-                    )
-                    Spacer(Modifier.height(18.dp))
-                    Text(
-                        entry?.let { "Untertitel #${it.id} · ${formatClock(it.startTimeMs)}" } ?: " ",
-                        fontSize = 14.sp, color = Color.White.copy(alpha = 0.55f),
-                    )
-                }
-            }
-            Spacer(Modifier.height(if (controlsVisible) 210.dp else 0.dp))
-        }
 
         // Doppeltipp-Anzeige (links/rechts)
         AnimatedVisibility(
@@ -497,7 +497,7 @@ private fun SettingsPanel(
             colors = SliderDefaults.colors(thumbColor = Color.White, activeTrackColor = Color.White, inactiveTrackColor = Color(0xFF444444)),
         )
         Text("Geschwindigkeit")
-        Row(Modifier.fillMaxWidth().verticalScroll(rememberScrollState(), enabled = false), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             SPEEDS.forEach { s ->
                 CinemaButton(formatSpeed(s), { vm.setSpeed(s) }, highlighted = s == speed, minWidth = 36.dp, modifier = Modifier.weight(1f))
             }
