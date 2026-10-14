@@ -29,6 +29,13 @@ class SettingsViewModel(private val repo: SubtitleRepository) : ViewModel() {
 
     fun update(transform: (AppSettings) -> AppSettings) = repo.settings.update(transform)
 
+    /** Wechselt die Sprache der Folgentitel und lädt sie neu. */
+    fun setEpisodeLanguage(code: String) {
+        if (code == repo.settings.settings.value.episodeTitleLanguage) return
+        repo.settings.update { it.copy(episodeTitleLanguage = code) }
+        viewModelScope.launch { repo.reloadEpisodeTitles() }
+    }
+
     fun refreshStorage() { viewModelScope.launch { _storage.value = repo.storageInfo() } }
 
     fun cleanup() {

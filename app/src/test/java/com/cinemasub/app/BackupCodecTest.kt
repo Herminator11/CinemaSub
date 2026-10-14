@@ -22,6 +22,7 @@ class BackupCodecTest {
         id = id, name = "Inception.2010.srt", uri = "file:///x/$id.srt", language = "en", offsetMs = -1500, lastPositionMs = 42_000,
         playbackSpeed = 1.25f, fontSizePx = 52, brightnessPercent = 30, keepScreenOn = false, createdAt = 5, lastUsedAt = used,
         tmdbId = 27205, mediaTitle = "Inception", mediaType = "movie", releaseYear = "2010", posterPath = "/p.jpg", posterChecked = true,
+        episodeTitle = "Pilot", episodeTitleChecked = true,
     )
 
     @Test fun roundTripKeepsEveryField() {
@@ -38,7 +39,7 @@ class BackupCodecTest {
     }
 
     @Test fun nullsSurviveTheRoundTrip() {
-        val f = file().copy(language = null, brightnessPercent = null, lastUsedAt = null, tmdbId = null, mediaTitle = null, mediaType = null, releaseYear = null, posterPath = null)
+        val f = file().copy(episodeTitle = null, language = null, brightnessPercent = null, lastUsedAt = null, tmdbId = null, mediaTitle = null, mediaType = null, releaseYear = null, posterPath = null)
         val data = BackupCodec.decode(BackupCodec.encode(listOf(BackupEntry(f, null)), AppSettings(), 1))
         assertEquals(f, data.entries[0].file)
         assertNull(data.entries[0].contentName)

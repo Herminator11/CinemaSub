@@ -32,6 +32,43 @@ object TmdbClient {
         return if (parsed.year != null) search(parsed.title, null, parsed.isSeries) else null
     }
 
+    /**
+     * Folgentitel einer Staffel (Folgennummer → Titel). Fehlt eine Übersetzung, ergänzen wir aus dem Englischen.
+     * Wirft bei Netzwerkfehlern.
+     */
+    suspend fun seasonEpisodeNames(tvId: Int, season: Int, language: String): Map<Int, String> {
+        val primary = fetchSeason(tvId, season, if (language == "de") "de-DE" else "en-US")
+        if (language == "en") return primary
+        val english = fetchSeason(tvId, season, "en-US")
+        return english + primary // deutsche Titel haben Vorrang, englische füllen Lücken
+    }
+
+    private suspend fun fetchSeason(tvId: Int, season: Int, language: String): Map<Int, String> = withContext(Dispatchers.IO) {
+        val url = URL("https://api.themoviedb.org/3/tv/$tvId/season/$season?api_key=${BuildConfig.TMDB_API_KEY}&language=$language")
+        val conn = (url.openConnection() as HttpURLConnection).apply { connectTimeout = 8000; readTimeout = 8000 }
+        try {
+            if (conn.responseCode == 404) return@withContext emptyMap()
+            parseSeasonEpisodes(conn.inputStream.bufferedReader().use { it.readText() })
+        } finally {
+            conn.disconnect()
+        }
+    }
+
+    private val placeholderName = Regex("^(Episode|Folge)\\s*\\d+$", RegexOption.IGNORE_CASE)
+
+    /** Liest `episodes[].episode_number/name`; leere Namen und die Platzhalter „Episode N“ zählen als fehlend. */
+    fun parseSeasonEpisodes(json: String): Map<Int, String> {
+        val arr = JSONObject(json).optJSONArray("episodes") ?: return emptyMap()
+        val result = LinkedHashMap<Int, String>()
+        for (i in 0 until arr.length()) {
+            val o = arr.getJSONObject(i)
+            val number = o.optInt("episode_number", -1)
+            val name = o.optString("name").trim()
+            if (number > 0 && name.isNotEmpty() && !placeholderName.matches(name)) result[number] = name
+        }
+        return result
+    }
+
     /** Alle Film-/Serien-Treffer zu einem Suchtext, in TMDB-Reihenfolge (für die Titelauswahl). */
     suspend fun searchTitles(query: String): List<TmdbMatch> =
         fetch(query).filter { it.mediaType == "movie" || it.mediaType == "tv" }

@@ -33,6 +33,7 @@ object BackupCodec {
                     .put("tmdbId", f.tmdbId ?: JSONObject.NULL).put("mediaTitle", f.mediaTitle ?: JSONObject.NULL)
                     .put("mediaType", f.mediaType ?: JSONObject.NULL).put("releaseYear", f.releaseYear ?: JSONObject.NULL)
                     .put("posterPath", f.posterPath ?: JSONObject.NULL).put("posterChecked", f.posterChecked)
+                    .put("episodeTitle", f.episodeTitle ?: JSONObject.NULL).put("episodeTitleChecked", f.episodeTitleChecked)
                     .put("contentName", e.contentName ?: JSONObject.NULL),
             )
         }
@@ -73,6 +74,8 @@ object BackupCodec {
                     releaseYear = str("releaseYear"),
                     posterPath = str("posterPath")?.takeIf { it.startsWith("/") },
                     posterChecked = o.optBoolean("posterChecked", false),
+                    episodeTitle = str("episodeTitle"),
+                    episodeTitleChecked = o.optBoolean("episodeTitleChecked", false),
                 ),
                 str("contentName"),
             )

@@ -77,7 +77,7 @@ class PlayerViewModel(private val repo: SubtitleRepository, private val fileId: 
                 return@launch
             }
             file = f
-            _title.value = f.name.substringBeforeLast('.')
+            _title.value = listOfNotNull(f.name.substringBeforeLast('.'), f.episodeTitle).joinToString(" – ")
             lengthMs = maxOf((entries.lastOrNull()?.endTimeMs ?: 0L) + 10 * 60_000L, 30 * 60_000L)
             engine.offsetMs = f.offsetMs
             engine.setSpeed(f.playbackSpeed)

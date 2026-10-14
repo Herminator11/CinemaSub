@@ -314,16 +314,21 @@ private fun FileCard(
                 Modifier.weight(1f).padding(start = 14.dp, end = 12.dp, top = 12.dp, bottom = 12.dp),
                 verticalArrangement = Arrangement.SpaceBetween,
             ) {
-                Text(
-                    f.mediaTitle ?: f.name,
-                    fontFamily = AppTheme.Body,
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = AppTheme.TextPrimary,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    lineHeight = 19.sp,
-                )
+                Column {
+                    Text(
+                        f.mediaTitle ?: f.name,
+                        fontFamily = AppTheme.Body,
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = AppTheme.TextPrimary,
+                        maxLines = if (f.episodeTitle != null) 1 else 2,
+                        overflow = TextOverflow.Ellipsis,
+                        lineHeight = 19.sp,
+                    )
+                    f.episodeTitle?.let {
+                        Text(it, fontFamily = AppTheme.Body, fontSize = 13.sp, color = AppTheme.AccentBright, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                     f.releaseYear?.let {
                         Text(it, fontFamily = AppTheme.Mono, fontSize = 11.sp, color = AppTheme.TextSecondary)
@@ -404,8 +409,11 @@ private fun ResumeCard(
                 Text("WEITERLESEN", fontFamily = AppTheme.Mono, fontSize = 10.sp, letterSpacing = 2.sp, fontWeight = FontWeight.Bold, color = AppTheme.Accent)
                 Text(
                     f.mediaTitle ?: f.name, fontFamily = AppTheme.Body, fontSize = 17.sp, fontWeight = FontWeight.SemiBold,
-                    color = AppTheme.TextPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                    color = AppTheme.TextPrimary, maxLines = if (f.episodeTitle != null) 1 else 2, overflow = TextOverflow.Ellipsis,
                 )
+                f.episodeTitle?.let {
+                    Text(it, fontFamily = AppTheme.Body, fontSize = 13.sp, color = AppTheme.AccentBright, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
                 Text("Bei ${formatClock(f.lastPositionMs)}", fontFamily = AppTheme.Mono, fontSize = 11.sp, color = AppTheme.TextSecondary)
             }
             Box(
@@ -569,7 +577,11 @@ private fun EpisodeCard(
                     fontSize = 13.sp, color = AppTheme.Accent,
                 )
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(f.name.substringBeforeLast('.'), fontFamily = AppTheme.Body, fontSize = 13.sp, color = AppTheme.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(
+                        f.episodeTitle ?: f.name.substringBeforeLast('.'),
+                        fontFamily = AppTheme.Body, fontSize = 14.sp, fontWeight = FontWeight.Medium,
+                        color = AppTheme.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    )
                     val progress = if (f.lastPositionMs > 0) "Zuletzt bei ${formatClock(f.lastPositionMs)}" else "Noch nicht gestartet"
                     val sync = if (f.offsetMs != 0L) " · Sync ${formatOffset(f.offsetMs)}" else ""
                     Text(progress + sync, fontFamily = AppTheme.Mono, fontSize = 10.sp, color = AppTheme.TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)

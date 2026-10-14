@@ -41,15 +41,22 @@ interface SubtitleFileDao {
     suspend fun delete(file: SubtitleFile)
 }
 
-@Database(entities = [SubtitleFile::class], version = 3, exportSchema = true)
+@Database(entities = [SubtitleFile::class], version = 4, exportSchema = true)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun subtitleFileDao(): SubtitleFileDao
 
     companion object {
         fun create(context: Context): AppDatabase =
             Room.databaseBuilder(context, AppDatabase::class.java, "cinemasub.db")
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
                 .build()
+
+        private val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE subtitle_files ADD COLUMN episodeTitle TEXT")
+                db.execSQL("ALTER TABLE subtitle_files ADD COLUMN episodeTitleChecked INTEGER NOT NULL DEFAULT 0")
+            }
+        }
 
         private val MIGRATION_2_3 = object : Migration(2, 3) {
             override fun migrate(db: SupportSQLiteDatabase) {

@@ -36,6 +36,7 @@ data class AppSettings(
     val boostSpeed: Float = 2f,
     val swipeSensitivity: SwipeSensitivity = SwipeSensitivity.MEDIUM,
     val searchLanguage: String = "en",
+    val episodeTitleLanguage: String = "de", // "de" | "en"
     val subtitleFont: SubtitleFont = SubtitleFont.SYSTEM,
     val subtitleColor: SubtitleColor = SubtitleColor.WHITE,
     val subtitleWeight: SubtitleWeight = SubtitleWeight.MEDIUM,
@@ -51,6 +52,7 @@ data class AppSettings(
         .put("boostSpeed", boostSpeed.toDouble())
         .put("swipeSensitivity", swipeSensitivity.name)
         .put("searchLanguage", searchLanguage)
+        .put("episodeTitleLanguage", episodeTitleLanguage)
         .put("subtitleFont", subtitleFont.name)
         .put("subtitleColor", subtitleColor.name)
         .put("subtitleWeight", subtitleWeight.name)
@@ -76,6 +78,7 @@ data class AppSettings(
                 boostSpeed = o.optDouble("boostSpeed", d.boostSpeed.toDouble()).toFloat().takeIf { it in BOOST_OPTIONS } ?: d.boostSpeed,
                 swipeSensitivity = SwipeSensitivity.entries.firstOrNull { it.name == o.optString("swipeSensitivity") } ?: d.swipeSensitivity,
                 searchLanguage = o.optString("searchLanguage").takeIf { code -> Languages.all.any { it.first == code } } ?: d.searchLanguage,
+                episodeTitleLanguage = o.optString("episodeTitleLanguage").takeIf { it == "de" || it == "en" } ?: d.episodeTitleLanguage,
                 subtitleFont = enumOr(o, "subtitleFont", d.subtitleFont),
                 subtitleColor = enumOr(o, "subtitleColor", d.subtitleColor),
                 subtitleWeight = enumOr(o, "subtitleWeight", d.subtitleWeight),

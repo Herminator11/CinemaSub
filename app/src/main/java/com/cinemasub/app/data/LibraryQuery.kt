@@ -38,7 +38,7 @@ object LibraryQuery {
                 LibraryFilter.NEW -> f.lastPositionMs == 0L
             }
             val matchesLanguage = language == null || f.language == language
-            val haystack = normalize("${f.mediaTitle.orEmpty()} ${f.name} ${f.releaseYear.orEmpty()}")
+            val haystack = normalize("${f.mediaTitle.orEmpty()} ${f.episodeTitle.orEmpty()} ${f.name} ${f.releaseYear.orEmpty()}")
             matchesFilter && matchesLanguage && tokens.all { it in haystack }
         }
         return when (sort) {

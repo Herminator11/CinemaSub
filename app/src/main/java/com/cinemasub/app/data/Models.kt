@@ -35,4 +35,7 @@ data class SubtitleFile(
     // Wiederherstellung nach Beenden der App: lief die Uhr beim letzten Speichern, und wann (Wanduhr)?
     val lastSavedWallMs: Long? = null,
     @ColumnInfo(defaultValue = "0") val wasRunning: Boolean = false,
+    // Folgentitel von TMDB (nur Serien); episodeTitleChecked verhindert wiederholte Abfragen ohne Ergebnis.
+    val episodeTitle: String? = null,
+    @ColumnInfo(defaultValue = "0") val episodeTitleChecked: Boolean = false,
 )

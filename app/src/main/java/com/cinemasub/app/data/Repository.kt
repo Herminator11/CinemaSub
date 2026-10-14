@@ -224,11 +224,46 @@ class SubtitleRepository(private val context: Context, private val dao: Subtitle
                 posterChecked = true,
             ),
         )
+        dao.get(file.id)?.let { lookupEpisodeTitles(listOf(it)) }
+    }
+
+    /**
+     * Holt die Folgentitel von TMDB (eine Anfrage pro Serie und Staffel). Bei Netzwerkfehlern bleibt `episodeTitleChecked`
+     * false, damit es später erneut versucht wird.
+     */
+    suspend fun lookupEpisodeTitles(files: List<SubtitleFile>) {
+        if (!TmdbClient.isConfigured) return
+        val candidates = files.filter { it.mediaType == "tv" && it.tmdbId != null && !it.episodeTitleChecked }
+        val withEpisode = candidates.mapNotNull { f -> SeriesGrouping.episodeOf(f)?.let { f to it } }
+        val withoutEpisode = candidates - withEpisode.map { it.first }.toSet()
+        withoutEpisode.forEach { f -> dao.get(f.id)?.let { dao.update(it.copy(episodeTitleChecked = true)) } }
+        val language = settings.settings.value.episodeTitleLanguage
+        withEpisode.groupBy { (f, ep) -> f.tmdbId!! to ep.season }.forEach { (key, list) ->
+            val names = try {
+                TmdbClient.seasonEpisodeNames(key.first, key.second, language)
+            } catch (e: Exception) {
+                return@forEach
+            }
+            list.forEach { (f, ep) ->
+                dao.get(f.id)?.let { dao.update(it.copy(episodeTitle = names[ep.episode], episodeTitleChecked = true)) }
+            }
+        }
+    }
+
+    suspend fun backfillEpisodeTitles() {
+        lookupEpisodeTitles(dao.getAll().filter { it.mediaType == "tv" && !it.episodeTitleChecked })
+    }
+
+    /** Nach einem Sprachwechsel: alle Folgentitel verwerfen und neu laden. */
+    suspend fun reloadEpisodeTitles() {
+        dao.getAll().filter { it.mediaType == "tv" }.forEach { dao.update(it.copy(episodeTitle = null, episodeTitleChecked = false)) }
+        backfillEpisodeTitles()
     }
 
     /** Holt Poster für Dateien, die noch nie geprüft wurden (Altbestand oder zuvor offline importiert). */
     suspend fun backfillPosters() {
         dao.getUnchecked().forEach { lookupPoster(it) }
+        backfillEpisodeTitles()
     }
 
     suspend fun load(file: SubtitleFile): List<SubtitleEntry> = withContext(Dispatchers.IO) {

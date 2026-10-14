@@ -22,6 +22,10 @@ class LibraryQueryTest {
 
     @Test fun searchIgnoresAccentsAndCase() = assertEquals(listOf("1"), ids(LibraryQuery.apply(all, query = "AMELIE")))
     @Test fun searchMatchesFileNameWithoutTitle() = assertEquals(listOf("3"), ids(LibraryQuery.apply(all, query = "dune 2021")))
+    @Test fun searchFindsEpisodeTitle() {
+        val withTitle = bad.copy(episodeTitle = "Die Katze ist im Sack")
+        assertEquals(listOf("2"), ids(LibraryQuery.apply(listOf(amelie, withTitle, dune), query = "katze sack")))
+    }
     @Test fun searchRequiresAllWords() = assertEquals(emptyList<String>(), ids(LibraryQuery.apply(all, query = "bad amelie")))
     @Test fun filterMoviesAndSeries() {
         assertEquals(listOf("1"), ids(LibraryQuery.apply(all, filter = LibraryFilter.MOVIES)))

@@ -131,6 +131,12 @@ fun SettingsScreen(vm: SettingsViewModel, onBack: () -> Unit) {
                 }
             }
 
+            Section("SERIEN") {
+                Label("Sprache der Folgentitel")
+                Chips(listOf("de", "en"), s.episodeTitleLanguage, { if (it == "de") "🇩🇪  Deutsch" else "🇬🇧  Englisch" }) { v -> vm.setEpisodeLanguage(v) }
+                Hint("Folgentitel kommen von TMDB. Fehlt eine deutsche Übersetzung, steht der englische Titel da. Ein Wechsel lädt alle Titel neu.")
+            }
+
             Section("SICHERUNG") {
                 Hint("Speichert alle Titel mit Position, Sync und Einstellungen samt Untertiteldateien in einer ZIP-Datei – etwa für einen Handywechsel.")
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
