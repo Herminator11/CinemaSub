@@ -5,6 +5,7 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -34,9 +35,17 @@ import dev.anilbeesetti.nextplayer.feature.player.PlayerActivity
 fun HomeScreen(vm: HomeViewModel, onOpen: (String) -> Unit) {
     val files by vm.files.collectAsState()
     val message by vm.message.collectAsState()
+    val undo by vm.undo.collectAsState()
     val snackbar = remember { SnackbarHostState() }
     LaunchedEffect(message) {
         message?.let { snackbar.showSnackbar(it); vm.messageShown() }
+    }
+    LaunchedEffect(undo) {
+        undo?.let { event ->
+            val result = snackbar.showSnackbar(event.message, actionLabel = "Rückgängig", duration = SnackbarDuration.Long)
+            if (result == SnackbarResult.ActionPerformed) event.undo()
+            vm.undoShown()
+        }
     }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         uri?.let { vm.import(it) { } }
@@ -87,13 +96,16 @@ fun HomeScreen(vm: HomeViewModel, onOpen: (String) -> Unit) {
                 contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 96.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                items(files, key = { it.id }) { f ->
+                val resume = files.firstOrNull()?.takeIf { it.lastPositionMs > 0 && it.lastUsedAt != null }
+                if (resume != null) item(key = "resume-${resume.id}") { ResumeCard(resume, onOpen = { onOpen(resume.id) }) }
+                items(files.filter { it.id != resume?.id }, key = { it.id }) { f ->
                     FileCard(
                         f,
                         onOpen = { onOpen(f.id) },
                         onPlayVideo = { videoFor = f; videoPicker.launch(arrayOf("video/*")) },
                         onRefreshPoster = { vm.refreshPoster(f) },
                         onEditPosterQuery = { posterQueryFor = f },
+                        onReset = { vm.reset(f) },
                         onDelete = { vm.delete(f) },
                         onLanguage = { vm.setLanguage(f, it) },
                     )
@@ -125,6 +137,7 @@ private fun FileCard(
     onPlayVideo: () -> Unit,
     onRefreshPoster: () -> Unit,
     onEditPosterQuery: () -> Unit,
+    onReset: () -> Unit,
     onDelete: () -> Unit,
     onLanguage: (String?) -> Unit,
 ) {
@@ -201,6 +214,7 @@ private fun FileCard(
                 )
             }
             HorizontalDivider(color = AppTheme.Hairline)
+            DropdownMenuItem(text = { Text("Zurücksetzen (Position, Sync, Tempo)") }, onClick = { onReset(); menu = false })
             DropdownMenuItem(text = { Text("Aus Liste entfernen") }, onClick = { onDelete(); menu = false })
         }
     }
@@ -218,4 +232,43 @@ private fun playWithSubtitle(context: android.content.Context, video: Uri, sub: 
         .putExtra("subs.enable", arrayOf<android.os.Parcelable>(subUri))
         .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     context.startActivity(intent)
+}
+
+
+/** Große Kachel für den zuletzt gelesenen Titel: ein Tipp, und es geht an der gemerkten Stelle weiter. */
+@Composable
+private fun ResumeCard(f: SubtitleFile, onOpen: () -> Unit) {
+    Card(
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = AppTheme.DarkSurface2),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+        border = androidx.compose.foundation.BorderStroke(1.dp, AppTheme.Hairline),
+        modifier = Modifier.fillMaxWidth().height(110.dp).clickable(onClick = onOpen),
+    ) {
+        Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
+            val posterShape = RoundedCornerShape(topStart = 16.dp, bottomStart = 16.dp)
+            if (f.posterPath != null) {
+                AsyncImage(
+                    model = "${TmdbClient.IMAGE_BASE}${f.posterPath}", contentDescription = f.mediaTitle ?: f.name,
+                    modifier = Modifier.width(75.dp).fillMaxHeight().clip(posterShape), contentScale = ContentScale.Crop,
+                )
+            } else {
+                Box(Modifier.width(75.dp).fillMaxHeight().clip(posterShape).background(AppTheme.DarkSurface), contentAlignment = Alignment.Center) {
+                    Text(Languages.flag(f.language), fontSize = 28.sp)
+                }
+            }
+            Column(Modifier.weight(1f).padding(start = 14.dp, end = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text("WEITERLESEN", fontFamily = AppTheme.Mono, fontSize = 10.sp, letterSpacing = 2.sp, fontWeight = FontWeight.Bold, color = AppTheme.Accent)
+                Text(
+                    f.mediaTitle ?: f.name, fontFamily = AppTheme.Body, fontSize = 17.sp, fontWeight = FontWeight.SemiBold,
+                    color = AppTheme.TextPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                )
+                Text("Bei ${formatClock(f.lastPositionMs)}", fontFamily = AppTheme.Mono, fontSize = 11.sp, color = AppTheme.TextSecondary)
+            }
+            Box(
+                Modifier.padding(end = 14.dp).size(46.dp).clip(RoundedCornerShape(23.dp)).background(AppTheme.Accent),
+                contentAlignment = Alignment.Center,
+            ) { Text("▶", color = AppTheme.DarkBg, fontSize = 20.sp) }
+        }
+    }
 }

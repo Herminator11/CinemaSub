@@ -26,6 +26,7 @@ class SubtitleRepository(private val context: Context, private val dao: Subtitle
     suspend fun get(id: String) = dao.get(id)
     suspend fun update(file: SubtitleFile) = dao.update(file)
     suspend fun delete(file: SubtitleFile) = dao.delete(file)
+    suspend fun restore(file: SubtitleFile) = dao.insert(file)
 
     /** Importiert eine per SAF gewählte Datei. Wirft bei unlesbaren/leeren Dateien. */
     suspend fun import(uri: Uri): SubtitleFile = withContext(Dispatchers.IO) {

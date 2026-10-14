@@ -24,7 +24,10 @@ import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Replay5
 import androidx.compose.material.icons.rounded.ScreenRotation
 import androidx.compose.material.icons.rounded.Speed
+import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.material.icons.rounded.FormatSize
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -104,12 +107,14 @@ private fun CinemaPlayer(vm: PlayerViewModel, onExit: () -> Unit) {
     val brightness by vm.brightness.collectAsState()
     val keepOn by vm.keepScreenOn.collectAsState()
     val index by vm.currentIndex.collectAsState()
+    val countdown by vm.countdownMs.collectAsState()
     val entry = vm.entryAt(index)
 
     var controlsVisible by remember { mutableStateOf(true) }
     var interaction by remember { mutableIntStateOf(0) }
     var showPanel by remember { mutableStateOf(false) }
     var showSpeed by remember { mutableStateOf(false) }
+    var showTimer by remember { mutableStateOf(false) }
     var streakDir by remember { mutableIntStateOf(0) }
     var streakAt by remember { mutableLongStateOf(0L) }
     var streakTotal by remember { mutableIntStateOf(0) }
@@ -119,7 +124,7 @@ private fun CinemaPlayer(vm: PlayerViewModel, onExit: () -> Unit) {
     var brightnessHudAt by remember { mutableLongStateOf(0L) }
 
     fun touch() { interaction++ }
-    fun leave() { vm.save(); onExit() }
+    fun leave() { vm.pauseAndSave(); onExit() }
     fun skip(dir: Int) {
         val now = System.currentTimeMillis()
         streakTotal = if (dir == streakDir && now - streakAt < 900) streakTotal + 5 else 5
@@ -152,6 +157,15 @@ private fun CinemaPlayer(vm: PlayerViewModel, onExit: () -> Unit) {
     }
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { vm.save() }
 
+    // Schwebendes Untertitel-Fenster: automatisch beim Verlassen, solange die Uhr läuft oder ein Timer zählt
+    DisposableEffect(Unit) {
+        Pip.onToggle = { vm.togglePlay() }
+        onDispose { Pip.disable(activity) }
+    }
+    LaunchedEffect(running, countdown != null) {
+        Pip.update(activity, running = running, cinemaOpen = true, armed = running || countdown != null)
+    }
+
     // Bedienelemente nach Inaktivität ausblenden
     LaunchedEffect(controlsVisible, interaction, showPanel, showSpeed) {
         if (controlsVisible && !showPanel && !showSpeed) {
@@ -183,7 +197,12 @@ private fun CinemaPlayer(vm: PlayerViewModel, onExit: () -> Unit) {
             }
             Box(Modifier.weight(1f).fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(
+                    if (countdown != null) {
+                        Text("FILM BEGINNT IN", fontFamily = AppTheme.Mono, fontSize = 14.sp, letterSpacing = 2.sp, color = AppTheme.TextSecondary)
+                        Text(
+                            formatCountdown(countdown!!), fontFamily = AppTheme.Display, fontSize = 96.sp, color = AppTheme.Accent,
+                        )
+                    } else Text(
                         entry?.text ?: if (filmMs == 0L && !running) "Drücke ▶, sobald der Film beginnt." else "",
                         modifier = Modifier.fillMaxWidth(),
                         textAlign = TextAlign.Center,
@@ -202,7 +221,7 @@ private fun CinemaPlayer(vm: PlayerViewModel, onExit: () -> Unit) {
                     )
                 }
             }
-            Spacer(Modifier.height(if (controlsVisible) 210.dp else 0.dp))
+            Spacer(Modifier.height(if (controlsVisible) 250.dp else 0.dp))
         }
 
         // Gestenebene: Tippen = Bedienelemente, Doppeltippen links/rechts = ∓5 s (weiteres Tippen addiert, wie YouTube),
@@ -298,13 +317,15 @@ private fun CinemaPlayer(vm: PlayerViewModel, onExit: () -> Unit) {
                         .background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.85f), Color.Transparent))),
                 )
                 Box(
-                    Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(260.dp)
+                    Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(300.dp)
                         .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.9f)))),
                 )
                 TopBar(title, onBack = ::leave, modifier = Modifier.align(Alignment.TopCenter))
                 BottomControls(
                     vm, running, filmMs, speed,
                     onTouch = ::touch,
+                    countdownActive = countdown != null,
+                    onTimer = { if (countdown != null) vm.cancelCountdown() else showTimer = true; touch() },
                     onSpeed = { showSpeed = true },
                     onSync = { showPanel = true },
                     onRotate = {
@@ -342,6 +363,19 @@ private fun CinemaPlayer(vm: PlayerViewModel, onExit: () -> Unit) {
             Text("☀ $brightness%", Modifier.background(Color(0xCC222222), RoundedCornerShape(12.dp)).padding(12.dp, 8.dp), fontSize = 18.sp)
         }
 
+        if (showTimer) TimerDialog(onStart = { vm.startCountdown(it); showTimer = false; controlsVisible = false }, onDismiss = { showTimer = false })
+
+        // Schwebendes Fenster: nur Untertitel (oder Countdown), ohne Bedienelemente
+        if (Pip.inPip) {
+            Box(Modifier.fillMaxSize().background(Color.Black).padding(8.dp), contentAlignment = Alignment.Center) {
+                val text = if (countdown != null) formatCountdown(countdown!!) else entry?.text ?: ""
+                Text(
+                    text, textAlign = TextAlign.Center, color = Color.White, fontWeight = FontWeight.SemiBold,
+                    fontSize = (fontSize * 0.36f).coerceIn(12f, 22f).sp, lineHeight = (fontSize * 0.44f).coerceIn(14f, 26f).sp,
+                )
+            }
+        }
+
         if (locked) LockOverlay(onUnlock = { locked = false; controlsVisible = true; touch() })
     }
 }
@@ -358,9 +392,11 @@ private fun TopBar(title: String, onBack: () -> Unit, modifier: Modifier = Modif
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun BottomControls(
     vm: PlayerViewModel, running: Boolean, filmMs: Long, speed: Float,
+    countdownActive: Boolean, onTimer: () -> Unit,
     onTouch: () -> Unit, onSpeed: () -> Unit, onSync: () -> Unit, onRotate: () -> Unit, onLock: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -386,7 +422,12 @@ private fun BottomControls(
             ) { Icon(if (running) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, if (running) "Pause" else "Start", tint = Color.Black, modifier = Modifier.size(40.dp)) }
             RepeatIconButton(Icons.Rounded.Forward5, "5 Sekunden vor", { vm.seekBy(5000); onTouch() })
         }
-        Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+        FlowRow(
+            Modifier.fillMaxWidth().padding(top = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            LabeledChip(Icons.Rounded.Timer, if (countdownActive) "Timer aus" else "Timer", onTimer)
             LabeledChip(Icons.Rounded.Speed, formatSpeed(speed), onSpeed)
             LabeledChip(Icons.Rounded.Tune, "Sync", onSync)
             LabeledChip(Icons.Rounded.ScreenRotation, "Drehen", onRotate)
@@ -612,3 +653,42 @@ private fun animateFloatAsStateCompat(holding: Boolean): State<Float> =
         else androidx.compose.animation.core.snap(),
         label = "unlock",
     )
+
+
+private fun formatCountdown(ms: Long): String {
+    val total = (ms + 999) / 1000
+    return "%d:%02d".format(total / 60, total % 60)
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun TimerDialog(onStart: (Int) -> Unit, onDismiss: () -> Unit) {
+    var custom by remember { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = AppTheme.DarkSurface,
+        title = { Text("FILM BEGINNT IN …", fontFamily = AppTheme.Display, fontSize = 26.sp, color = AppTheme.TextPrimary) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(
+                    "Die Uhr startet automatisch – ideal für die Werbung vor dem Film.",
+                    fontFamily = AppTheme.Body, fontSize = 14.sp, color = AppTheme.TextSecondary,
+                )
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf(5, 10, 15, 20, 25, 30).forEach { m -> CinemaButton("$m min", { onStart(m) }, minWidth = 72.dp) }
+                }
+                OutlinedTextField(
+                    value = custom, onValueChange = { custom = it.filter(Char::isDigit).take(3) },
+                    label = { Text("Eigene Minuten") }, singleLine = true,
+                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number),
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { custom.toIntOrNull()?.takeIf { it > 0 }?.let(onStart) }, enabled = custom.toIntOrNull()?.let { it > 0 } == true) {
+                Text("Starten")
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Abbrechen") } },
+    )
+}

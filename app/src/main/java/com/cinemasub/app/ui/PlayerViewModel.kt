@@ -6,6 +6,8 @@ import androidx.lifecycle.viewModelScope
 import com.cinemasub.app.data.SubtitleEntry
 import com.cinemasub.app.data.SubtitleFile
 import com.cinemasub.app.data.SubtitleRepository
+import android.os.SystemClock
+import com.cinemasub.app.engine.ResumePolicy
 import com.cinemasub.app.engine.SubtitleLookup
 import com.cinemasub.app.engine.SynchronizationEngine
 import kotlinx.coroutines.delay
@@ -49,6 +51,10 @@ class PlayerViewModel(private val repo: SubtitleRepository, private val fileId: 
     val brightness: StateFlow<Int> = _brightness
     private val _keepScreenOn = MutableStateFlow(true)
     val keepScreenOn: StateFlow<Boolean> = _keepScreenOn
+    /** Verbleibende Zeit bis zum geplanten Filmstart (Kino-Werbung), null wenn kein Timer läuft. */
+    private val _countdownMs = MutableStateFlow<Long?>(null)
+    val countdownMs: StateFlow<Long?> = _countdownMs
+    private var countdownEndsAt: Long? = null
     private val _currentIndex = MutableStateFlow(-1)
     val currentIndex: StateFlow<Int> = _currentIndex
 
@@ -73,7 +79,9 @@ class PlayerViewModel(private val repo: SubtitleRepository, private val fileId: 
             lengthMs = maxOf((entries.lastOrNull()?.endTimeMs ?: 0L) + 10 * 60_000L, 30 * 60_000L)
             engine.offsetMs = f.offsetMs
             engine.setSpeed(f.playbackSpeed)
-            engine.seekTo(f.lastPositionMs)
+            val resume = ResumePolicy.compute(f, System.currentTimeMillis())
+            engine.seekTo(resume.positionMs)
+            if (resume.running) engine.play()
             _offsetMs.value = f.offsetMs
             _speed.value = f.playbackSpeed
             _fontSize.value = f.fontSizePx
@@ -96,6 +104,11 @@ class PlayerViewModel(private val repo: SubtitleRepository, private val fileId: 
         var sinceSave = 0
         while (true) {
             publish()
+            countdownEndsAt?.let { end ->
+                val left = end - SystemClock.elapsedRealtime()
+                if (left <= 0) { countdownEndsAt = null; _countdownMs.value = null; engine.play(); publish(); save() }
+                else _countdownMs.value = left
+            }
             delay(33)
             if (engine.running && ++sinceSave >= 150) { sinceSave = 0; save() }
         }
@@ -103,8 +116,27 @@ class PlayerViewModel(private val repo: SubtitleRepository, private val fileId: 
 
     // --- Wiedergabe ---
     fun togglePlay() {
+        if (countdownEndsAt != null) cancelCountdown()
         if (engine.running) { engine.pause(); save() } else engine.play()
         publish()
+    }
+
+    /** Startet die Uhr automatisch in [minutes] Minuten – für die Werbung vor dem Film. */
+    fun startCountdown(minutes: Int) {
+        engine.pause()
+        countdownEndsAt = SystemClock.elapsedRealtime() + minutes * 60_000L
+        _countdownMs.value = minutes * 60_000L
+        publish()
+    }
+
+    fun cancelCountdown() { countdownEndsAt = null; _countdownMs.value = null }
+
+    /** Verlässt den Titel bewusst: Uhr anhalten und speichern, damit nichts „weiterläuft“. */
+    fun pauseAndSave() {
+        cancelCountdown()
+        engine.pause()
+        publish()
+        save()
     }
 
     fun seekBy(deltaMs: Long) { engine.seekBy(deltaMs); publish() }
@@ -153,6 +185,8 @@ class PlayerViewModel(private val repo: SubtitleRepository, private val fileId: 
             brightnessPercent = _brightness.value,
             keepScreenOn = _keepScreenOn.value,
             lastUsedAt = System.currentTimeMillis(),
+            lastSavedWallMs = System.currentTimeMillis(),
+            wasRunning = engine.running,
         )
         file = updated
         repo.updateAsync(updated)

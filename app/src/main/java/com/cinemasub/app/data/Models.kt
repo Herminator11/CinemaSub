@@ -32,4 +32,7 @@ data class SubtitleFile(
     val releaseYear: String? = null,
     val posterPath: String? = null,
     @ColumnInfo(defaultValue = "0") val posterChecked: Boolean = false,
+    // Wiederherstellung nach Beenden der App: lief die Uhr beim letzten Speichern, und wann (Wanduhr)?
+    val lastSavedWallMs: Long? = null,
+    @ColumnInfo(defaultValue = "0") val wasRunning: Boolean = false,
 )
