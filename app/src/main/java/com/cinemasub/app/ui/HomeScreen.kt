@@ -189,7 +189,9 @@ fun HomeScreen(vm: HomeViewModel, onOpen: (String) -> Unit, onFind: () -> Unit) 
                         if (filtering) TextButton(onClick = { vm.clearFilters() }) { Text("Filter zurücksetzen") }
                     }
                 }
-                val resume = files.firstOrNull()?.takeIf { !filtering && sort == SortMode.RECENT && it.lastPositionMs > 0 && it.lastUsedAt != null }
+                // Zuletzt gelesener Titel (unabhängig von der Sortierung); sichtbar, solange er zu Suche und Filter passt
+                val resume = allFiles.filter { it.lastUsedAt != null }.maxByOrNull { it.lastUsedAt!! }
+                    ?.takeIf { r -> r.lastPositionMs > 0 && files.any { it.id == r.id } }
                 if (resume != null) item(key = "resume-${resume.id}") {
                     ResumeCard(
                         resume,
