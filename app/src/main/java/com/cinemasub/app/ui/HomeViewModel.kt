@@ -71,7 +71,14 @@ class HomeViewModel(private val repo: SubtitleRepository) : ViewModel() {
     }
 
     fun refreshPoster(file: SubtitleFile, query: String? = null) {
-        viewModelScope.launch { repo.lookupPoster(file, query) }
+        viewModelScope.launch {
+            when (repo.lookupPoster(file, query)) {
+                SubtitleRepository.LookupResult.MATCHED -> Unit
+                SubtitleRepository.LookupResult.NO_MATCH ->
+                    _message.value = "Kein Treffer${query?.takeIf { it.isNotBlank() }?.let { " für „$it“" } ?: ""} – die bisherige Zuordnung bleibt."
+                SubtitleRepository.LookupResult.OFFLINE -> _message.value = "TMDB ist gerade nicht erreichbar."
+            }
+        }
     }
 
     fun delete(file: SubtitleFile) {
@@ -91,8 +98,8 @@ class HomeViewModel(private val repo: SubtitleRepository) : ViewModel() {
     fun resetAll(files: List<SubtitleFile>, label: String) {
         viewModelScope.launch {
             val before = files.mapNotNull { repo.get(it.id) }
-            before.forEach { repo.update(it.copy(lastPositionMs = 0, offsetMs = 0, playbackSpeed = 1f, wasRunning = false, lastSavedWallMs = null)) }
-            _undo.value = UndoEvent("$label (${before.size} Folgen) zurückgesetzt") { viewModelScope.launch { before.forEach { repo.update(it) } } }
+            before.forEach { repo.resetProgress(it.id) }
+            _undo.value = UndoEvent("$label (${before.size} Folgen) zurückgesetzt") { viewModelScope.launch { before.forEach { repo.restoreProgress(it) } } }
         }
     }
 
@@ -100,12 +107,13 @@ class HomeViewModel(private val repo: SubtitleRepository) : ViewModel() {
     fun reset(file: SubtitleFile) {
         viewModelScope.launch {
             val current = repo.get(file.id) ?: return@launch
-            repo.update(current.copy(lastPositionMs = 0, offsetMs = 0, playbackSpeed = 1f, wasRunning = false, lastSavedWallMs = null))
-            _undo.value = UndoEvent("„${file.mediaTitle ?: file.name}“ zurückgesetzt") { viewModelScope.launch { repo.update(current) } }
+            repo.resetProgress(file.id)
+            _undo.value = UndoEvent("„${file.mediaTitle ?: file.name}“ zurückgesetzt") { viewModelScope.launch { repo.restoreProgress(current) } }
         }
     }
+
     fun setLanguage(file: SubtitleFile, code: String?) {
-        viewModelScope.launch { repo.update(file.copy(language = code)) }
+        viewModelScope.launch { repo.setLanguage(file.id, code) }
     }
 
     class Factory(private val repo: SubtitleRepository) : ViewModelProvider.Factory {

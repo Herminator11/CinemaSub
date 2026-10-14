@@ -52,24 +52,29 @@ object SubdlClient {
                     append("&full_season=1")
                 }
             }
-            val json = JSONObject(get(url).decodeToString())
-            if (!json.optBoolean("status", false)) throw SubdlException(json.optString("error", "SubDL-Fehler"))
-            val arr = json.optJSONArray("subtitles") ?: return@withContext emptyList()
-            (0 until arr.length()).map { arr.getJSONObject(it) }.mapNotNull { o ->
-                val path = o.optString("url").takeIf { it.isNotBlank() } ?: return@mapNotNull null
-                SubdlSubtitle(
-                    releaseName = o.optString("release_name").ifBlank { o.optString("name") },
-                    language = o.optString("language").lowercase(),
-                    season = o.optInt("season", -1).takeIf { it > 0 },
-                    episode = o.optInt("episode", -1).takeIf { it > 0 },
-                    hearingImpaired = o.optBoolean("hi", false),
-                    fps = o.optString("fps").takeIf { it.isNotBlank() && it != "null" },
-                    fullSeason = o.optBoolean("full_season", false),
-                    author = o.optString("author").takeIf { it.isNotBlank() && it != "null" },
-                    path = path,
-                )
-            }
+            parseSearch(get(url).decodeToString())
         }
+
+    /** Wandelt die API-Antwort in Treffer um; Treffer mit gleichem Download-Pfad werden nur einmal aufgeführt. */
+    fun parseSearch(body: String): List<SubdlSubtitle> {
+        val json = JSONObject(body)
+        if (!json.optBoolean("status", false)) throw SubdlException(json.optString("error", "SubDL-Fehler"))
+        val arr = json.optJSONArray("subtitles") ?: return emptyList()
+        return (0 until arr.length()).map { arr.getJSONObject(it) }.mapNotNull { o ->
+            val path = o.optString("url").takeIf { it.isNotBlank() } ?: return@mapNotNull null
+            SubdlSubtitle(
+                releaseName = o.optString("release_name").ifBlank { o.optString("name") },
+                language = o.optString("language").lowercase(),
+                season = o.optInt("season", -1).takeIf { it > 0 },
+                episode = o.optInt("episode", -1).takeIf { it > 0 },
+                hearingImpaired = o.optBoolean("hi", false),
+                fps = o.optString("fps").takeIf { it.isNotBlank() && it != "null" },
+                fullSeason = o.optBoolean("full_season", false),
+                author = o.optString("author").takeIf { it.isNotBlank() && it != "null" },
+                path = path,
+            )
+        }.distinctBy { it.key }
+    }
 
     /** Lädt das ZIP und gibt die darin enthaltenen Untertiteldateien (.srt/.vtt) zurück. */
     suspend fun download(sub: SubdlSubtitle): List<DownloadedSubtitle> = withContext(Dispatchers.IO) {
@@ -105,22 +110,52 @@ object SubdlClient {
         }
     }
 
+    private const val MAX_ENTRY_BYTES = 8 * 1024 * 1024
+    private const val MAX_TOTAL_BYTES = 32 * 1024 * 1024
+    private const val MAX_ENTRIES = 400
+
+    /**
+     * Entpackt die Untertiteldateien (.srt/.vtt). Jeder Eintrag und die Gesamtmenge sind begrenzt, damit eine
+     * präparierte ZIP-Datei (Zip-Bombe) nicht den Speicher sprengt: zu große Einträge werden übersprungen,
+     * eine zu große Gesamtmenge bricht mit einer Meldung ab.
+     */
     fun extractSubtitles(zip: ByteArray): List<DownloadedSubtitle> {
         val result = ArrayList<DownloadedSubtitle>()
+        var total = 0L
+        var seen = 0
         ZipInputStream(ByteArrayInputStream(zip)).use { zin ->
             while (true) {
                 val entry = zin.nextEntry ?: break
+                if (++seen > MAX_ENTRIES) throw SubdlException("Das Paket enthält zu viele Dateien")
                 val name = entry.name.substringAfterLast('/')
                 val ext = name.substringAfterLast('.', "").lowercase()
                 if (entry.isDirectory || (ext != "srt" && ext != "vtt")) continue
-                val data = zin.readBytes()
-                if (data.size <= MAX_BYTES) result += DownloadedSubtitle(name, data)
+                val data = readBounded(zin, MAX_ENTRY_BYTES) ?: continue
+                total += data.size
+                if (total > MAX_TOTAL_BYTES) throw SubdlException("Das Paket ist entpackt zu groß")
+                result += DownloadedSubtitle(name, data)
             }
         }
         return result
     }
 
-    /** Wählt aus mehreren Dateien (z.B. Staffelpaket) die zur Folge passende, sonst die erste. */
+    /** Liest höchstens [max] Bytes; null, wenn der Eintrag größer ist. */
+    private fun readBounded(input: java.io.InputStream, max: Int): ByteArray? {
+        val out = java.io.ByteArrayOutputStream()
+        val buf = ByteArray(16 * 1024)
+        while (true) {
+            val n = input.read(buf)
+            if (n < 0) break
+            if (out.size() + n > max) return null
+            out.write(buf, 0, n)
+        }
+        return out.toByteArray()
+    }
+
+    /**
+     * Wählt aus mehreren Dateien (z.B. Staffelpaket) die zur Folge passende. Bei einer Serie mit mehreren Dateien
+     * und ohne Treffer gibt es bewusst `null` statt einer geratenen Datei; bei Filmen zählt die erste Datei.
+     */
     fun pickEntry(files: List<DownloadedSubtitle>, season: Int?, episode: Int?): DownloadedSubtitle? {
         if (files.size <= 1 || season == null || episode == null) return files.firstOrNull()
         val patterns = listOf(
@@ -129,6 +164,6 @@ object SubdlClient {
             Regex("""(?<![a-z\d])e0*$episode(?!\d)""", RegexOption.IGNORE_CASE),
         )
         patterns.forEach { p -> files.firstOrNull { p.containsMatchIn(it.fileName) }?.let { return it } }
-        return files.first()
+        return null
     }
 }

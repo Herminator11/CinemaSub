@@ -20,8 +20,22 @@ class SubtitleRepository(private val context: Context, private val dao: Subtitle
 
     val files: Flow<List<SubtitleFile>> = dao.observeAll()
 
-    /** Schreibt unabhängig vom ViewModel-Lebenszyklus (z.B. beim Verlassen des Players). */
-    fun updateAsync(file: SubtitleFile) { appScope.launch { dao.update(file) } }
+    /** Speichert den Player-Zustand unabhängig vom ViewModel-Lebenszyklus und ändert nur die Player-Spalten. */
+    fun savePlayerState(
+        id: String, offsetMs: Long, position: Long, speed: Float, fontSize: Int, brightness: Int?, keepOn: Boolean,
+        usedAt: Long?, wallMs: Long?, running: Boolean,
+    ) {
+        appScope.launch { dao.updatePlayerState(id, offsetMs, position, speed, fontSize, brightness, keepOn, usedAt, wallMs, running) }
+    }
+
+    suspend fun resetProgress(id: String) = dao.resetProgress(id)
+
+    /** Stellt den Fortschritt eines Titels (Position, Sync, Tempo, Lauf-Zustand) aus einer früheren Kopie wieder her. */
+    suspend fun restoreProgress(f: SubtitleFile) = dao.updatePlayerState(
+        f.id, f.offsetMs, f.lastPositionMs, f.playbackSpeed, f.fontSizePx, f.brightnessPercent, f.keepScreenOn, f.lastUsedAt, f.lastSavedWallMs, f.wasRunning,
+    )
+
+    suspend fun setLanguage(id: String, language: String?) = dao.updateLanguage(id, language)
 
     suspend fun get(id: String) = dao.get(id)
     suspend fun update(file: SubtitleFile) = dao.update(file)
@@ -74,7 +88,8 @@ class SubtitleRepository(private val context: Context, private val dao: Subtitle
     suspend fun exportBackup(out: java.io.OutputStream): Int = withContext(Dispatchers.IO) {
         val files = dao.getAll()
         val entries = files.map { f ->
-            val readable = runCatching { context.contentResolver.openInputStream(Uri.parse(f.uri))?.use { it.read() >= -1 } == true }.getOrDefault(false)
+            val readable = BackupUris.isAllowed(f.uri, subtitleDir.path) &&
+                runCatching { context.contentResolver.openInputStream(Uri.parse(f.uri))?.use { it.read() >= -1 } == true }.getOrDefault(false)
             val ext = f.name.substringAfterLast('.', "srt").lowercase().takeIf { it == "srt" || it == "vtt" } ?: "srt"
             BackupEntry(f, if (readable) "subtitles/${f.id}.$ext" else null)
         }
@@ -136,7 +151,7 @@ class SubtitleRepository(private val context: Context, private val dao: Subtitle
             val file = when {
                 restoredFile != null -> restoredFile
                 keepExistingFile -> e.file.copy(uri = existing.getValue(id).uri)
-                else -> e.file
+                else -> e.file.copy(uri = e.file.uri.takeIf { BackupUris.isAllowed(it, subtitleDir.path) } ?: "")
             }
             if (restoredFile == null && !keepExistingFile) missing++
             dao.insert(file)
@@ -199,32 +214,35 @@ class SubtitleRepository(private val context: Context, private val dao: Subtitle
         file
     }
 
+    enum class LookupResult { MATCHED, NO_MATCH, OFFLINE }
+
     /**
      * Ordnet der Datei per TMDB Titel + Poster zu. Bei Netzwerkfehlern bleibt `posterChecked` false,
      * damit es beim nächsten Start erneut versucht wird. [queryOverride] ersetzt den aus dem Dateinamen abgeleiteten Titel.
+     * Ohne Treffer bleibt eine vorhandene Zuordnung unverändert.
      */
-    suspend fun lookupPoster(file: SubtitleFile, queryOverride: String? = null) {
-        if (!TmdbClient.isConfigured) return
+    suspend fun lookupPoster(file: SubtitleFile, queryOverride: String? = null): LookupResult {
+        if (!TmdbClient.isConfigured) return LookupResult.OFFLINE
         val parsed = queryOverride?.takeIf { it.isNotBlank() }
-            ?.let { TitleParser.parse(it).let { p -> p.copy(title = p.title.ifBlank { it }) } }
+            ?.let { q -> TitleParser.parse(q).let { p -> p.copy(title = p.title.ifBlank { q }) } }
             ?: TitleParser.parse(file.name)
         val match = try {
             TmdbClient.findBest(parsed)
+        } catch (e: kotlin.coroutines.cancellation.CancellationException) {
+            throw e
         } catch (e: Exception) {
-            return
+            return LookupResult.OFFLINE
         }
-        val latest = dao.get(file.id) ?: return
-        dao.update(
-            latest.copy(
-                tmdbId = match?.id,
-                mediaTitle = match?.title,
-                mediaType = match?.mediaType,
-                releaseYear = match?.year,
-                posterPath = match?.posterPath,
-                posterChecked = true,
-            ),
-        )
+        val latest = dao.get(file.id) ?: return LookupResult.NO_MATCH
+        if (match == null) {
+            // Nichts gefunden: eine bereits gute Zuordnung nicht überschreiben
+            dao.markPosterChecked(file.id)
+            return LookupResult.NO_MATCH
+        }
+        val changedShow = match.id != latest.tmdbId || match.mediaType != latest.mediaType
+        dao.updateMatch(file.id, match.id, match.title, match.mediaType, match.year, match.posterPath, resetEpisode = changedShow)
         dao.get(file.id)?.let { lookupEpisodeTitles(listOf(it)) }
+        return LookupResult.MATCHED
     }
 
     /**
@@ -236,17 +254,17 @@ class SubtitleRepository(private val context: Context, private val dao: Subtitle
         val candidates = files.filter { it.mediaType == "tv" && it.tmdbId != null && !it.episodeTitleChecked }
         val withEpisode = candidates.mapNotNull { f -> SeriesGrouping.episodeOf(f)?.let { f to it } }
         val withoutEpisode = candidates - withEpisode.map { it.first }.toSet()
-        withoutEpisode.forEach { f -> dao.get(f.id)?.let { dao.update(it.copy(episodeTitleChecked = true)) } }
+        withoutEpisode.forEach { f -> dao.setEpisodeTitle(f.id, null) }
         val language = settings.settings.value.episodeTitleLanguage
         withEpisode.groupBy { (f, ep) -> f.tmdbId!! to ep.season }.forEach { (key, list) ->
             val names = try {
                 TmdbClient.seasonEpisodeNames(key.first, key.second, language)
+            } catch (e: kotlin.coroutines.cancellation.CancellationException) {
+                throw e
             } catch (e: Exception) {
                 return@forEach
             }
-            list.forEach { (f, ep) ->
-                dao.get(f.id)?.let { dao.update(it.copy(episodeTitle = names[ep.episode], episodeTitleChecked = true)) }
-            }
+            list.forEach { (f, ep) -> dao.setEpisodeTitle(f.id, names[ep.episode]) }
         }
     }
 
@@ -256,7 +274,7 @@ class SubtitleRepository(private val context: Context, private val dao: Subtitle
 
     /** Nach einem Sprachwechsel: alle Folgentitel verwerfen und neu laden. */
     suspend fun reloadEpisodeTitles() {
-        dao.getAll().filter { it.mediaType == "tv" }.forEach { dao.update(it.copy(episodeTitle = null, episodeTitleChecked = false)) }
+        dao.resetEpisodeTitles()
         backfillEpisodeTitles()
     }
 

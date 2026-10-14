@@ -4,12 +4,12 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.cinemasub.app.data.SubtitleEntry
-import com.cinemasub.app.data.SubtitleFile
 import com.cinemasub.app.data.SubtitleRepository
 import android.os.SystemClock
 import com.cinemasub.app.engine.ResumePolicy
 import com.cinemasub.app.engine.SubtitleLookup
 import com.cinemasub.app.engine.SynchronizationEngine
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -25,7 +25,7 @@ class PlayerViewModel(private val repo: SubtitleRepository, private val fileId: 
     val settings = repo.settings.settings
 
     private val engine = SynchronizationEngine()
-    private var file: SubtitleFile? = null
+    private var job: Job? = null
     private var entries: List<SubtitleEntry> = emptyList()
     private var speedBeforeBoost: Float? = null
 
@@ -66,19 +66,29 @@ class PlayerViewModel(private val repo: SubtitleRepository, private val fileId: 
 
     fun entryAt(index: Int): SubtitleEntry? = entries.getOrNull(index)
 
-    init {
-        viewModelScope.launch {
+    /**
+     * Lädt den Titel frisch aus der Datenbank und startet die Uhr-Schleife. Wird beim Betreten des Players aufgerufen;
+     * so zeigt ein erneutes Öffnen immer den aktuellen Stand (z.B. nach „Zurücksetzen“ oder einer Wiederherstellung).
+     */
+    fun start() {
+        job?.cancel()
+        job = viewModelScope.launch {
+            _loaded.value = false
+            _error.value = null
             val f = repo.get(fileId)
             if (f == null) { _error.value = "Datei nicht gefunden"; return@launch }
             try {
                 entries = repo.load(f)
             } catch (e: Exception) {
+                if (e is kotlin.coroutines.cancellation.CancellationException) throw e
                 _error.value = "Datei kann nicht gelesen werden – wurde sie verschoben oder gelöscht?"
                 return@launch
             }
-            file = f
             _title.value = listOfNotNull(f.name.substringBeforeLast('.'), f.episodeTitle).joinToString(" – ")
             lengthMs = maxOf((entries.lastOrNull()?.endTimeMs ?: 0L) + 10 * 60_000L, 30 * 60_000L)
+            speedBeforeBoost = null
+            _boosting.value = false
+            engine.pause()
             engine.offsetMs = f.offsetMs
             engine.setSpeed(f.playbackSpeed)
             val resume = ResumePolicy.compute(f, System.currentTimeMillis())
@@ -93,6 +103,13 @@ class PlayerViewModel(private val repo: SubtitleRepository, private val fileId: 
             _loaded.value = true
             tickLoop()
         }
+    }
+
+    /** Verlässt den Player-Bildschirm: Zustand sichern und die Schleife beenden (die Uhr läuft rechnerisch weiter, siehe [ResumePolicy]). */
+    fun stop() {
+        save()
+        job?.cancel()
+        job = null
     }
 
     private fun publish() {
@@ -178,20 +195,20 @@ class PlayerViewModel(private val repo: SubtitleRepository, private val fileId: 
 
     // --- Persistenz ---
     fun save() {
-        val f = file ?: return
-        val updated = f.copy(
+        if (!_loaded.value) return
+        val now = System.currentTimeMillis()
+        repo.savePlayerState(
+            id = fileId,
             offsetMs = engine.offsetMs,
-            lastPositionMs = engine.filmTimeMs(),
-            playbackSpeed = speedBeforeBoost ?: engine.speed,
-            fontSizePx = _fontSize.value,
-            brightnessPercent = _brightness.value,
-            keepScreenOn = _keepScreenOn.value,
-            lastUsedAt = System.currentTimeMillis(),
-            lastSavedWallMs = System.currentTimeMillis(),
-            wasRunning = engine.running,
+            position = engine.filmTimeMs(),
+            speed = speedBeforeBoost ?: engine.speed,
+            fontSize = _fontSize.value,
+            brightness = _brightness.value,
+            keepOn = _keepScreenOn.value,
+            usedAt = now,
+            wallMs = now,
+            running = engine.running,
         )
-        file = updated
-        repo.updateAsync(updated)
     }
 
     override fun onCleared() = save()

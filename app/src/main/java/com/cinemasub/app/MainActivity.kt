@@ -53,13 +53,21 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onResume() {
+        super.onResume()
+        // Callback kann ausbleiben, wenn das Fenster geschlossen wurde: Zustand direkt von der Activity lesen.
+        Pip.inPip = isInPictureInPictureMode
+    }
+
     override fun onDestroy() {
+        Pip.inPip = false
         if (pipReceiverRegistered) { unregisterReceiver(pipReceiver); pipReceiverRegistered = false }
         super.onDestroy()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        Pip.inPip = false
         enableEdgeToEdge()
         val repo = (application as CinemaSubApp).repository
         setContent {

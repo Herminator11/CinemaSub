@@ -79,6 +79,10 @@ fun PlayerScreen(vm: PlayerViewModel, onExit: () -> Unit) {
 
 @Composable
 private fun PlayerContent(vm: PlayerViewModel, onExit: () -> Unit) {
+    DisposableEffect(vm) {
+        vm.start()
+        onDispose { vm.stop() }
+    }
     val loaded by vm.loaded.collectAsState()
     val error by vm.error.collectAsState()
 

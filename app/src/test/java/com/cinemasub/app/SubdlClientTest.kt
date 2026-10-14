@@ -3,7 +3,10 @@ package com.cinemasub.app
 import com.cinemasub.app.data.DownloadedSubtitle
 import com.cinemasub.app.data.SubdlClient
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.ByteArrayOutputStream
 import java.util.zip.ZipEntry
@@ -36,8 +39,57 @@ class SubdlClientTest {
         assertEquals("Show 1x02.srt", SubdlClient.pickEntry(pack, 1, 2)?.fileName)
     }
 
-    @Test fun pickFallsBackToFirstAndHandlesEmpty() {
-        assertEquals("x.srt", SubdlClient.pickEntry(listOf(f("x.srt"), f("y.srt")), 1, 5)?.fileName)
+    @Test fun noGuessingInSeasonPackWithoutMatch() {
+        assertNull(SubdlClient.pickEntry(listOf(f("x.srt"), f("y.srt")), 1, 5))
         assertNull(SubdlClient.pickEntry(emptyList(), 1, 1))
+    }
+
+    @Test fun moviesStillTakeTheFirstFile() {
+        assertEquals("cd1.srt", SubdlClient.pickEntry(listOf(f("cd1.srt"), f("cd2.srt")), null, null)?.fileName)
+    }
+
+    @Test fun oversizedEntriesAreSkippedInsteadOfInflated() {
+        // 9 MB Nullen komprimieren winzig, überschreiten aber das Limit pro Datei (8 MB)
+        val bomb = ByteArray(9 * 1024 * 1024)
+        val out = ByteArrayOutputStream()
+        ZipOutputStream(out).use { z ->
+            z.putNextEntry(ZipEntry("huge.srt")); z.write(bomb); z.closeEntry()
+            z.putNextEntry(ZipEntry("ok.srt")); z.write("1".toByteArray()); z.closeEntry()
+        }
+        assertEquals(listOf("ok.srt"), SubdlClient.extractSubtitles(out.toByteArray()).map { it.fileName })
+    }
+
+    @Test fun totalDecompressedSizeIsCapped() {
+        val chunk = ByteArray(7 * 1024 * 1024) { 'a'.code.toByte() }
+        val out = ByteArrayOutputStream()
+        ZipOutputStream(out).use { z -> repeat(6) { i -> z.putNextEntry(ZipEntry("s$i.srt")); z.write(chunk); z.closeEntry() } }
+        assertThrows(Exception::class.java) { SubdlClient.extractSubtitles(out.toByteArray()) }
+    }
+
+    @Test fun tooManyEntriesAreRejected() {
+        val out = ByteArrayOutputStream()
+        ZipOutputStream(out).use { z -> repeat(450) { i -> z.putNextEntry(ZipEntry("n$i.txt")); z.closeEntry() } }
+        assertThrows(Exception::class.java) { SubdlClient.extractSubtitles(out.toByteArray()) }
+    }
+
+    @Test fun searchResultsAreDeduplicatedByDownloadPath() {
+        val json = """{"status":true,"subtitles":[
+            {"release_name":"Pack","url":"/subtitle/1-2.zip?api_key=SECRET","language":"EN"},
+            {"release_name":"Pack again","url":"/subtitle/1-2.zip?api_key=SECRET","language":"EN"},
+            {"release_name":"Other","url":"/subtitle/3-4.zip?api_key=SECRET","language":"EN","season":1,"episode":2,"hi":true}]}"""
+        val subs = SubdlClient.parseSearch(json)
+        assertEquals(listOf("Pack", "Other"), subs.map { it.releaseName })
+        assertEquals(listOf("/subtitle/1-2.zip", "/subtitle/3-4.zip"), subs.map { it.key })
+        assertTrue(subs[1].hearingImpaired)
+        assertEquals(2, subs[1].episode)
+    }
+
+    @Test fun apiKeyNeverShowsUpInToString() {
+        val s = SubdlClient.parseSearch("""{"status":true,"subtitles":[{"release_name":"R","url":"/x.zip?api_key=SECRET","language":"EN"}]}""")[0]
+        assertFalse(s.toString().contains("SECRET"))
+    }
+
+    @Test fun failedStatusThrows() {
+        assertThrows(Exception::class.java) { SubdlClient.parseSearch("""{"status":false,"error":"nope"}""") }
     }
 }

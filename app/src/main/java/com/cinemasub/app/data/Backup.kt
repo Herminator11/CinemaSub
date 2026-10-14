@@ -12,6 +12,27 @@ enum class MergeAction { ADD, UPDATE, SKIP }
 
 data class ImportResult(val added: Int, val updated: Int, val skipped: Int, val missingFiles: Int)
 
+/**
+ * Welche Untertitel-URIs eine Sicherung enthalten oder wiederherstellen darf: `content://` (Dateiauswahl von Android)
+ * und Dateien im eigenen Untertitel-Ordner der App. Alles andere (z.B. `file://` auf andere App-Dateien) wird verworfen,
+ * damit eine fremde Sicherung keine privaten Dateien in die nächste Sicherung einschleusen kann.
+ */
+object BackupUris {
+    fun isAllowed(uri: String, subtitleDir: String): Boolean {
+        val parsed = runCatching { java.net.URI(uri) }.getOrNull() ?: return false
+        return when (parsed.scheme?.lowercase()) {
+            "content" -> true
+            "file" -> {
+                val path = parsed.path ?: return false
+                val canonical = runCatching { java.io.File(path).canonicalPath }.getOrNull() ?: return false
+                val dir = runCatching { java.io.File(subtitleDir).canonicalPath }.getOrNull() ?: return false
+                canonical.startsWith(dir + java.io.File.separator)
+            }
+            else -> false
+        }
+    }
+}
+
 /** JSON-Format der Sicherung (`library.json` im ZIP) und die Zusammenführungsregeln. Ohne Android-Abhängigkeit testbar. */
 object BackupCodec {
     const val VERSION = 1

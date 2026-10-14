@@ -8,6 +8,8 @@ import com.cinemasub.app.data.SubdlSubtitle
 import com.cinemasub.app.data.SubtitleRepository
 import com.cinemasub.app.data.TmdbClient
 import com.cinemasub.app.data.TmdbMatch
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
@@ -38,6 +40,9 @@ class FindSubtitlesViewModel(private val repo: SubtitleRepository) : ViewModel()
     val added: StateFlow<AddedEvent?> = _added
     fun addedShown() { _added.value = null }
 
+    private var searchJob: Job? = null
+    private var subsJob: Job? = null
+
     val configured: Boolean get() = SubdlClient.isConfigured && TmdbClient.isConfigured
 
     fun setQuery(q: String) = _state.update { it.copy(query = q) }
@@ -47,11 +52,15 @@ class FindSubtitlesViewModel(private val repo: SubtitleRepository) : ViewModel()
     fun search() {
         val q = _state.value.query.trim()
         if (q.isEmpty()) return
-        viewModelScope.launch {
-            _state.update { it.copy(searching = true, error = null, selected = null, subs = null) }
+        searchJob?.cancel()
+        subsJob?.cancel()
+        searchJob = viewModelScope.launch {
+            _state.update { it.copy(searching = true, error = null, selected = null, subs = null, loadingSubs = false) }
             try {
                 val results = TmdbClient.searchTitles(q)
                 _state.update { it.copy(results = results, searched = true, searching = false) }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 _state.update { it.copy(searching = false, error = "Keine Verbindung zu TMDB") }
             }
@@ -59,6 +68,7 @@ class FindSubtitlesViewModel(private val repo: SubtitleRepository) : ViewModel()
     }
 
     fun select(match: TmdbMatch) {
+        subsJob?.cancel()
         _state.update { it.copy(selected = match, subs = null, error = null) }
         if (match.mediaType == "movie") loadSubs()
     }
@@ -66,7 +76,8 @@ class FindSubtitlesViewModel(private val repo: SubtitleRepository) : ViewModel()
     /** Zurück von der Untertitel-Liste zur Titel-Auswahl. Gibt false zurück, wenn es nichts zu schließen gab. */
     fun back(): Boolean {
         if (_state.value.selected == null) return false
-        _state.update { it.copy(selected = null, subs = null, error = null) }
+        subsJob?.cancel()
+        _state.update { it.copy(selected = null, subs = null, loadingSubs = false, error = null) }
         return true
     }
 
@@ -78,11 +89,14 @@ class FindSubtitlesViewModel(private val repo: SubtitleRepository) : ViewModel()
     fun loadSubs() {
         val s = _state.value
         val match = s.selected ?: return
-        viewModelScope.launch {
+        subsJob?.cancel() // eine ältere, langsamere Antwort darf die neuere nicht überschreiben
+        subsJob = viewModelScope.launch {
             _state.update { it.copy(loadingSubs = true, error = null, subs = null) }
             try {
                 val subs = SubdlClient.search(match.id, match.mediaType, s.season.toIntOrNull(), s.episode.toIntOrNull(), s.language)
                 _state.update { it.copy(loadingSubs = false, subs = subs) }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 _state.update { it.copy(loadingSubs = false, error = e.message ?: "Suche fehlgeschlagen") }
             }
@@ -100,10 +114,15 @@ class FindSubtitlesViewModel(private val repo: SubtitleRepository) : ViewModel()
                 val season = s.season.toIntOrNull()
                 val episode = s.episode.toIntOrNull()
                 val pick = SubdlClient.pickEntry(files, season.takeIf { match.mediaType == "tv" }, episode.takeIf { match.mediaType == "tv" })
-                    ?: throw IllegalStateException("Im Download war keine Untertiteldatei")
+                    ?: throw IllegalStateException(
+                        if (files.isEmpty()) "Im Download war keine Untertiteldatei"
+                        else "Im Staffelpaket wurde keine Datei für diese Folge gefunden – wähle einen Einzel-Untertitel.",
+                    )
                 val label = if (match.mediaType == "tv" && season != null && episode != null) "S%02dE%02d".format(season, episode) else null
                 val added = repo.addDownloaded(pick.fileName, pick.bytes, match, s.language, label)
                 _added.value = AddedEvent(added.mediaTitle ?: added.name, added.id)
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 _state.update { it.copy(error = e.message ?: "Download fehlgeschlagen") }
             } finally {

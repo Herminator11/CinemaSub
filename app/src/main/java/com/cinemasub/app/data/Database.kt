@@ -31,6 +31,39 @@ interface SubtitleFileDao {
     @Query("SELECT * FROM subtitle_files WHERE posterChecked = 0")
     suspend fun getUnchecked(): List<SubtitleFile>
 
+    // Gezielte Updates: ändern nur die genannten Spalten und überschreiben so keine parallel geschriebenen Werte.
+    @Query(
+        "UPDATE subtitle_files SET offsetMs = :offsetMs, lastPositionMs = :position, playbackSpeed = :speed, fontSizePx = :fontSize, " +
+            "brightnessPercent = :brightness, keepScreenOn = :keepOn, lastUsedAt = :usedAt, lastSavedWallMs = :wallMs, wasRunning = :running WHERE id = :id",
+    )
+    suspend fun updatePlayerState(
+        id: String, offsetMs: Long, position: Long, speed: Float, fontSize: Int, brightness: Int?, keepOn: Boolean,
+        usedAt: Long?, wallMs: Long?, running: Boolean,
+    )
+
+    @Query("UPDATE subtitle_files SET lastPositionMs = 0, offsetMs = 0, playbackSpeed = 1, wasRunning = 0, lastSavedWallMs = NULL WHERE id = :id")
+    suspend fun resetProgress(id: String)
+
+    @Query("UPDATE subtitle_files SET language = :language WHERE id = :id")
+    suspend fun updateLanguage(id: String, language: String?)
+
+    @Query("UPDATE subtitle_files SET posterChecked = 1 WHERE id = :id")
+    suspend fun markPosterChecked(id: String)
+
+    /** Neue TMDB-Zuordnung; bei wechselnder Serie [resetEpisode] = true, damit der alte Folgentitel nicht stehen bleibt. */
+    @Query(
+        "UPDATE subtitle_files SET tmdbId = :tmdbId, mediaTitle = :title, mediaType = :type, releaseYear = :year, posterPath = :poster, " +
+            "posterChecked = 1, episodeTitle = CASE WHEN :resetEpisode THEN NULL ELSE episodeTitle END, " +
+            "episodeTitleChecked = CASE WHEN :resetEpisode THEN 0 ELSE episodeTitleChecked END WHERE id = :id",
+    )
+    suspend fun updateMatch(id: String, tmdbId: Int?, title: String?, type: String?, year: String?, poster: String?, resetEpisode: Boolean)
+
+    @Query("UPDATE subtitle_files SET episodeTitle = :title, episodeTitleChecked = 1 WHERE id = :id")
+    suspend fun setEpisodeTitle(id: String, title: String?)
+
+    @Query("UPDATE subtitle_files SET episodeTitle = NULL, episodeTitleChecked = 0 WHERE mediaType = 'tv'")
+    suspend fun resetEpisodeTitles()
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(file: SubtitleFile)
 
