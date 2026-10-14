@@ -190,7 +190,18 @@ fun HomeScreen(vm: HomeViewModel, onOpen: (String) -> Unit, onFind: () -> Unit) 
                     }
                 }
                 val resume = files.firstOrNull()?.takeIf { !filtering && sort == SortMode.RECENT && it.lastPositionMs > 0 && it.lastUsedAt != null }
-                if (resume != null) item(key = "resume-${resume.id}") { ResumeCard(resume, onOpen = { onOpen(resume.id) }) }
+                if (resume != null) item(key = "resume-${resume.id}") {
+                    ResumeCard(
+                        resume,
+                        onOpen = { onOpen(resume.id) },
+                        onPlayVideo = { videoFor = resume; videoPicker.launch(arrayOf("video/*")) },
+                        onRefreshPoster = { vm.refreshPoster(resume) },
+                        onEditPosterQuery = { posterQueryFor = resume },
+                        onLanguage = { vm.setLanguage(resume, it) },
+                        onReset = { vm.reset(resume) },
+                        onDelete = { vm.delete(resume) },
+                    )
+                }
                 items(files.filter { it.id != resume?.id }, key = { it.id }) { f ->
                     FileCard(
                         f,
@@ -295,21 +306,11 @@ private fun FileCard(
                 )
             }
         }
-        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, containerColor = AppTheme.DarkSurface2) {
-            DropdownMenuItem(text = { Text("Mit Video abspielen") }, onClick = { onPlayVideo(); menu = false })
-            DropdownMenuItem(text = { Text("Poster neu suchen") }, onClick = { onRefreshPoster(); menu = false })
-            DropdownMenuItem(text = { Text("Titel manuell suchen…") }, onClick = { onEditPosterQuery(); menu = false })
-            HorizontalDivider(color = AppTheme.Hairline)
-            Languages.all.forEach { (code, label) ->
-                DropdownMenuItem(
-                    text = { Text("${Languages.flag(code)}  $label") },
-                    onClick = { onLanguage(code); menu = false },
-                )
-            }
-            HorizontalDivider(color = AppTheme.Hairline)
-            DropdownMenuItem(text = { Text("Zurücksetzen (Position, Sync, Tempo)") }, onClick = { onReset(); menu = false })
-            DropdownMenuItem(text = { Text("Aus Liste entfernen") }, onClick = { onDelete(); menu = false })
-        }
+        FileMenu(
+            expanded = menu, onDismiss = { menu = false },
+            onPlayVideo = onPlayVideo, onRefreshPoster = onRefreshPoster, onEditPosterQuery = onEditPosterQuery,
+            onLanguage = onLanguage, onReset = onReset, onDelete = onDelete,
+        )
     }
 }
 
@@ -329,14 +330,20 @@ private fun playWithSubtitle(context: android.content.Context, video: Uri, sub: 
 
 
 /** Große Kachel für den zuletzt gelesenen Titel: ein Tipp, und es geht an der gemerkten Stelle weiter. */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun ResumeCard(f: SubtitleFile, onOpen: () -> Unit) {
+private fun ResumeCard(
+    f: SubtitleFile, onOpen: () -> Unit,
+    onPlayVideo: () -> Unit, onRefreshPoster: () -> Unit, onEditPosterQuery: () -> Unit,
+    onLanguage: (String?) -> Unit, onReset: () -> Unit, onDelete: () -> Unit,
+) {
+    var menu by remember { mutableStateOf(false) }
     Card(
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = AppTheme.DarkSurface2),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         border = androidx.compose.foundation.BorderStroke(1.dp, AppTheme.Hairline),
-        modifier = Modifier.fillMaxWidth().height(110.dp).clickable(onClick = onOpen),
+        modifier = Modifier.fillMaxWidth().height(110.dp).combinedClickable(onClick = onOpen, onLongClick = { menu = true }),
     ) {
         Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
             val posterShape = RoundedCornerShape(topStart = 16.dp, bottomStart = 16.dp)
@@ -363,6 +370,11 @@ private fun ResumeCard(f: SubtitleFile, onOpen: () -> Unit) {
                 contentAlignment = Alignment.Center,
             ) { Text("▶", color = AppTheme.DarkBg, fontSize = 20.sp) }
         }
+        FileMenu(
+            expanded = menu, onDismiss = { menu = false },
+            onPlayVideo = onPlayVideo, onRefreshPoster = onRefreshPoster, onEditPosterQuery = onEditPosterQuery,
+            onLanguage = onLanguage, onReset = onReset, onDelete = onDelete,
+        )
     }
 }
 
@@ -390,5 +402,27 @@ private fun FilterBar(
                 label = { Text(Languages.flag(code)) }, colors = colors, border = null,
             )
         }
+    }
+}
+
+
+/** Kontextmenü (langer Druck) – gemeinsam für normale Karten und die „Weiterlesen“-Kachel. */
+@Composable
+private fun FileMenu(
+    expanded: Boolean, onDismiss: () -> Unit,
+    onPlayVideo: () -> Unit, onRefreshPoster: () -> Unit, onEditPosterQuery: () -> Unit,
+    onLanguage: (String?) -> Unit, onReset: () -> Unit, onDelete: () -> Unit,
+) {
+    DropdownMenu(expanded = expanded, onDismissRequest = onDismiss, containerColor = AppTheme.DarkSurface2) {
+        DropdownMenuItem(text = { Text("Mit Video abspielen") }, onClick = { onPlayVideo(); onDismiss() })
+        DropdownMenuItem(text = { Text("Poster neu suchen") }, onClick = { onRefreshPoster(); onDismiss() })
+        DropdownMenuItem(text = { Text("Titel manuell suchen…") }, onClick = { onEditPosterQuery(); onDismiss() })
+        HorizontalDivider(color = AppTheme.Hairline)
+        Languages.all.forEach { (code, label) ->
+            DropdownMenuItem(text = { Text("${Languages.flag(code)}  $label") }, onClick = { onLanguage(code); onDismiss() })
+        }
+        HorizontalDivider(color = AppTheme.Hairline)
+        DropdownMenuItem(text = { Text("Zurücksetzen (Position, Sync, Tempo)") }, onClick = { onReset(); onDismiss() })
+        DropdownMenuItem(text = { Text("Aus Liste entfernen") }, onClick = { onDelete(); onDismiss() })
     }
 }
