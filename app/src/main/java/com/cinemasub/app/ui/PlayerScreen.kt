@@ -37,6 +37,7 @@ import androidx.compose.material.icons.rounded.FormatSize
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.vector.ImageVector
 import android.content.pm.ActivityInfo
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -531,13 +532,11 @@ private fun SettingsPanel(
             "Verschiebt die Untertitel gegenüber der Filmzeit. Positiv = Untertitel erscheinen später.",
             fontSize = 12.sp, color = AppTheme.TextSecondary, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(),
         )
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally)) {
-            RepeatButton("−5 s", { vm.adjustOffset(-5000) }, minWidth = 56.dp)
-            RepeatButton("−1 s", { vm.adjustOffset(-1000) }, minWidth = 56.dp)
-            RepeatButton("−0,1", { vm.adjustOffset(-100) }, minWidth = 56.dp)
-            RepeatButton("+0,1", { vm.adjustOffset(100) }, minWidth = 56.dp)
-            RepeatButton("+1 s", { vm.adjustOffset(1000) }, minWidth = 56.dp)
-            RepeatButton("+5 s", { vm.adjustOffset(5000) }, minWidth = 56.dp)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            listOf("−5 s" to -5000L, "−1 s" to -1000L, "−0,1" to -100L, "+0,1" to 100L, "+1 s" to 1000L, "+5 s" to 5000L)
+                .forEach { (label, delta) ->
+                    RepeatButton(label, { vm.adjustOffset(delta) }, Modifier.weight(1f), minWidth = 0.dp, hPad = 2.dp)
+                }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
             CinemaButton("Offset zurücksetzen", { vm.setOffset(0) })
@@ -556,9 +555,9 @@ private fun SettingsPanel(
             colors = SliderDefaults.colors(thumbColor = AppTheme.Accent, activeTrackColor = AppTheme.Accent, inactiveTrackColor = AppTheme.DarkSurface2),
         )
         Text("Geschwindigkeit")
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             SPEEDS.forEach { s ->
-                CinemaButton(formatSpeed(s), { vm.setSpeed(s) }, highlighted = s == speed, minWidth = 36.dp, modifier = Modifier.weight(1f))
+                CinemaButton(formatSpeed(s), { vm.setSpeed(s) }, highlighted = s == speed, minWidth = 56.dp)
             }
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -591,12 +590,12 @@ private fun CinemaButton(
 
 /** Button, der bei gedrückt halten wiederholt auslöst. */
 @Composable
-private fun RepeatButton(label: String, onAction: () -> Unit, modifier: Modifier = Modifier, minWidth: androidx.compose.ui.unit.Dp = 64.dp) {
+private fun RepeatButton(label: String, onAction: () -> Unit, modifier: Modifier = Modifier, minWidth: androidx.compose.ui.unit.Dp = 64.dp, hPad: androidx.compose.ui.unit.Dp = 12.dp) {
     val scope = rememberCoroutineScope()
     val action by rememberUpdatedState(onAction)
     var pressed by remember { mutableStateOf(false) }
     Box(
-        modifier.widthIn(min = minWidth).clip(RoundedCornerShape(12.dp))
+        modifier.widthIn(min = minWidth).heightIn(min = 48.dp).clip(RoundedCornerShape(12.dp))
             .background(if (pressed) ControlPressed else ControlBg)
             .pointerInput(Unit) {
                 awaitEachGesture {
@@ -614,7 +613,7 @@ private fun RepeatButton(label: String, onAction: () -> Unit, modifier: Modifier
                     pressed = false
                 }
             }
-            .padding(horizontal = 12.dp, vertical = 12.dp),
+            .padding(horizontal = hPad, vertical = 12.dp),
         contentAlignment = Alignment.Center,
     ) { Text(label, fontFamily = AppTheme.Body, fontWeight = FontWeight.Medium, fontSize = 16.sp, maxLines = 1, color = AppTheme.TextPrimary) }
 }

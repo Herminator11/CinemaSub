@@ -45,7 +45,7 @@ object SubdlClient {
         withContext(Dispatchers.IO) {
             val url = buildString {
                 append("$API?api_key=${BuildConfig.SUBDL_API_KEY}&tmdb_id=$tmdbId&type=$mediaType")
-                append("&languages=${language.uppercase()}&subs_per_page=30&hi=1")
+                append("&languages=${language.uppercase()}&subs_per_page=30")
                 if (mediaType == "tv") {
                     season?.let { append("&season_number=$it") }
                     episode?.let { append("&episode_number=$it") }

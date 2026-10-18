@@ -93,7 +93,7 @@ fun SettingsScreen(vm: SettingsViewModel, onBack: () -> Unit) {
             Section("UNTERTITEL-AUSSEHEN") {
                 // Vorschau auf schwarzem Grund wie im Saal
                 Box(
-                    Modifier.fillMaxWidth().height(if (s.subtitlePosition == SubtitlePosition.CENTER) 120.dp else 140.dp)
+                    Modifier.fillMaxWidth().heightIn(min = if (s.subtitlePosition == SubtitlePosition.CENTER) 120.dp else 140.dp)
                         .background(Color.Black, RoundedCornerShape(12.dp)).padding(12.dp),
                     contentAlignment = when (s.subtitlePosition) {
                         SubtitlePosition.TOP -> Alignment.TopCenter

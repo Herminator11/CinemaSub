@@ -84,7 +84,7 @@ class PlayerViewModel(private val repo: SubtitleRepository, private val fileId: 
                 _error.value = "Datei kann nicht gelesen werden – wurde sie verschoben oder gelöscht?"
                 return@launch
             }
-            _title.value = listOfNotNull(f.name.substringBeforeLast('.'), f.episodeTitle).joinToString(" – ")
+            _title.value = listOfNotNull(f.mediaTitle ?: f.name.substringBeforeLast('.'), f.episodeTitle).joinToString(" – ")
             lengthMs = maxOf((entries.lastOrNull()?.endTimeMs ?: 0L) + 10 * 60_000L, 30 * 60_000L)
             speedBeforeBoost = null
             _boosting.value = false
