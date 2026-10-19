@@ -25,3 +25,7 @@ Kotlin, Jetpack Compose, Room, Media3, TMDB, SubDL.
 3. Open the project in Android Studio and run the `app` configuration.
 
 This product uses the TMDB API but is not endorsed or certified by TMDB.
+
+## Legal notice
+
+This is a **personal, non-commercial** project and is not published in any app store. CinemaSub does not host, include or distribute any films or subtitles. Subtitles are found through SubDL and belong to their authors; you are responsible for using only subtitles and films you are allowed to use. Film and series titles, posters and other images shown by the app or in screenshots belong to their respective rights holders and are loaded from TMDB at runtime; they are not part of this repository. If you are a rights holder and want something changed or removed, please open an issue or write to hermann11.ad@gmail.com.
