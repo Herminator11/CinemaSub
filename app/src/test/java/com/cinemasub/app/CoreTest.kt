@@ -2,8 +2,12 @@ package com.cinemasub.app
 
 import com.cinemasub.app.engine.SubtitleLookup
 import com.cinemasub.app.engine.SynchronizationEngine
+import com.cinemasub.app.data.Languages
+import com.cinemasub.app.data.SubtitleEntry
 import com.cinemasub.app.parser.SrtParser
+import com.cinemasub.app.parser.SubtitleDecoder
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 class CoreTest {
@@ -23,6 +27,41 @@ class CoreTest {
         assertEquals(0, SubtitleLookup.activeIndex(e, 158_000))
         assertEquals(-1, SubtitleLookup.activeIndex(e, 159_540))
         assertEquals(1, SubtitleLookup.activeIndex(e, 160_000))
+    }
+
+    @Test fun parsesBlocksSeparatedByWhitespaceOnlyLines() {
+        val e = SrtParser.parse("1\n00:00:01,000 --> 00:00:02,000\nHello\n \t\n2\n00:00:05,000 --> 00:00:07,000\nWorld\n")
+        assertEquals(listOf("Hello", "World"), e.map { it.text })
+    }
+
+    @Test fun lookupKeepsLongCueAfterManyShortOnes() {
+        val long = SubtitleEntry(1, 0, 60_000, "long")
+        val short = (1..12).map { SubtitleEntry(it + 1, it * 1000L, it * 1000L + 500, "s$it") }
+        val e = listOf(long) + short
+        val maxEnd = SubtitleLookup.prefixMaxEnd(e)
+        assertEquals(0, SubtitleLookup.activeIndex(e, 12_800))
+        assertEquals(0, SubtitleLookup.activeIndex(e, 12_800, maxEnd))
+        assertEquals(12, SubtitleLookup.activeIndex(e, 12_200, maxEnd))
+        assertEquals(-1, SubtitleLookup.activeIndex(e, 60_000, maxEnd))
+    }
+
+    @Test fun decodesUtf16Utf8AndWindows1252() {
+        val text = "1\n00:00:01,000 --> 00:00:02,000\nGrüße\n"
+        assertEquals(text, SubtitleDecoder.decode(byteArrayOf(0xFF.toByte(), 0xFE.toByte()) + text.toByteArray(Charsets.UTF_16LE)))
+        assertEquals(text, SubtitleDecoder.decode(byteArrayOf(0xFE.toByte(), 0xFF.toByte()) + text.toByteArray(Charsets.UTF_16BE)))
+        assertEquals(text, SubtitleDecoder.decode(text.toByteArray(Charsets.UTF_8)))
+        assertEquals(text, SubtitleDecoder.decode(text.toByteArray(charset("windows-1252"))))
+        assertEquals("a�b", SubtitleDecoder.decode("a�b".toByteArray(Charsets.UTF_8)))
+    }
+
+    @Test fun detectsLanguageFromWholeWordsOnly() {
+        assertEquals("en", Languages.detect("Totoro_English_Subtitles_Kino.srt"))
+        assertEquals("de", Languages.detect("Film.de.srt"))
+        assertEquals("en", Languages.detect("Film.en.forced.srt"))
+        assertNull(Languages.detect("Kiki-Delivery-Service.srt"))
+        assertNull(Languages.detect("The_End.srt"))
+        assertNull(Languages.detect("Casa.de.Papel.srt"))
+        assertNull(Languages.detect("It.srt"))
     }
 
     @Test fun engineRunsIndependentlyAndKeepsTimeOnSpeedChange() {

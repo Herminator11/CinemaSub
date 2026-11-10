@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.provider.OpenableColumns
+import com.cinemasub.app.parser.SubtitleDecoder
 import com.cinemasub.app.parser.SubtitleParsers
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -11,7 +12,6 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withContext
-import java.nio.charset.Charset
 import java.util.UUID
 
 class SubtitleRepository(private val context: Context, private val dao: SubtitleFileDao, val settings: SettingsRepository) {
@@ -193,12 +193,13 @@ class SubtitleRepository(private val context: Context, private val dao: Subtitle
 
     /** Importiert eine per SAF gewählte Datei. Wirft bei unlesbaren/leeren Dateien. */
     suspend fun import(uri: Uri): SubtitleFile = withContext(Dispatchers.IO) {
-        context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        dao.getByUri(uri.toString())?.let { return@withContext it }
         val name = displayName(uri)
         val entries = SubtitleParsers.forFileName(name).parse(readText(uri))
         require(entries.isNotEmpty()) { "Keine Untertitel in der Datei gefunden" }
 
-        dao.getByUri(uri.toString())?.let { return@withContext it }
+        // Erst nach erfolgreicher Prüfung dauerhaft merken, damit Fehlimporte keine Berechtigung hinterlassen
+        context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
         val file = SubtitleFile(
             id = UUID.randomUUID().toString(),
             name = name,
@@ -294,11 +295,15 @@ class SubtitleRepository(private val context: Context, private val dao: Subtitle
         } ?: uri.lastPathSegment ?: "Untertitel.srt"
 
     private fun readText(uri: Uri): String {
-        val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
-            ?: error("Datei kann nicht gelesen werden")
-        val utf8 = String(bytes, Charsets.UTF_8)
-        // Ungültige UTF-8-Sequenzen => vermutlich Windows-1252/Latin-1 (häufig bei älteren SRTs)
-        return if ('�' in utf8) String(bytes, Charset.forName("windows-1252")) else utf8
+        val input = context.contentResolver.openInputStream(uri) ?: error("Datei kann nicht gelesen werden")
+        // Obergrenze gegen versehentlich gewählte Videodateien; echte Untertitel sind weit kleiner
+        val bytes = input.use { readLimited(it, MAX_SUBTITLE_BYTES) }
+            ?: throw IllegalArgumentException("Datei ist zu groß für eine Untertiteldatei")
+        return SubtitleDecoder.decode(bytes)
+    }
+
+    private companion object {
+        const val MAX_SUBTITLE_BYTES = 20 * 1024 * 1024
     }
 }
 
@@ -308,19 +313,26 @@ object Languages {
         "fr" to "Französisch", "es" to "Spanisch", "it" to "Italienisch",
     )
 
-    private val hints = mapOf(
-        "en" to listOf("english", "englisch", ".en.", "_en", "-en"),
-        "de" to listOf("german", "deutsch", ".de.", "_de", "-de"),
-        "ja" to listOf("japanese", "japanisch", ".ja.", "_ja", "-ja"),
-        "ko" to listOf("korean", "koreanisch", ".ko.", "_ko", "-ko"),
-        "fr" to listOf("french", "französisch", ".fr.", "_fr", "-fr"),
-        "es" to listOf("spanish", "spanisch", ".es.", "_es", "-es"),
-        "it" to listOf("italian", "italienisch", ".it.", "_it", "-it"),
+    private val words = mapOf(
+        "english" to "en", "englisch" to "en",
+        "german" to "de", "deutsch" to "de",
+        "japanese" to "ja", "japanisch" to "ja",
+        "korean" to "ko", "koreanisch" to "ko",
+        "french" to "fr", "französisch" to "fr",
+        "spanish" to "es", "spanisch" to "es",
+        "italian" to "it", "italienisch" to "it",
     )
+    private val codes = all.map { it.first }.toSet()
+    /** Zusätze, die nach dem Sprachkürzel stehen dürfen ("Film.en.forced.srt"). */
+    private val qualifiers = setOf("forced", "sdh", "cc", "hi", "full")
+    private val separators = Regex("""[^\p{L}]+""")
 
+    /** Erkennt die Sprache an ganzen Wörtern des Dateinamens, nicht an Teilstrings. */
     fun detect(name: String): String? {
-        val n = name.lowercase()
-        return hints.entries.firstOrNull { (_, keys) -> keys.any { it in n } }?.key
+        val tokens = name.lowercase().substringBeforeLast('.').split(separators).filter { it.isNotEmpty() }
+        tokens.lastOrNull { it in words }?.let { return words[it] }
+        // Kürzel nur am Namensende ("Film.en.srt"), nie als erstes Wort ("It.srt") oder mittendrin ("Casa.de.Papel")
+        return tokens.drop(1).dropLastWhile { it in qualifiers }.lastOrNull()?.takeIf { it in codes }
     }
 
     fun flag(code: String?): String = when (code) {

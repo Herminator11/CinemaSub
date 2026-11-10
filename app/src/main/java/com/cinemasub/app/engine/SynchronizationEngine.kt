@@ -59,8 +59,22 @@ class SynchronizationEngine(
 
 /** Findet die Untertitel, die zur Zeit [timeMs] aktiv sind (Liste muss nach Start sortiert sein). */
 object SubtitleLookup {
-    /** Index des aktiven Eintrags (bei Überlappung der zuletzt begonnene) oder -1. */
-    fun activeIndex(entries: List<SubtitleEntry>, timeMs: Long): Int {
+    /** maxEnd[i] = größte Endzeit der Einträge 0..i; begrenzt die Rückwärtssuche in [activeIndex]. */
+    fun prefixMaxEnd(entries: List<SubtitleEntry>): LongArray {
+        val out = LongArray(entries.size)
+        var max = Long.MIN_VALUE
+        for (i in entries.indices) {
+            max = maxOf(max, entries[i].endTimeMs)
+            out[i] = max
+        }
+        return out
+    }
+
+    /**
+     * Index des aktiven Eintrags (bei Überlappung der zuletzt begonnene) oder -1.
+     * [maxEnd] aus [prefixMaxEnd] ist optional und beendet die Rückwärtssuche früh.
+     */
+    fun activeIndex(entries: List<SubtitleEntry>, timeMs: Long, maxEnd: LongArray? = null): Int {
         var lo = 0
         var hi = entries.size - 1
         var last = -1
@@ -69,10 +83,10 @@ object SubtitleLookup {
             if (entries[mid].startTimeMs <= timeMs) { last = mid; lo = mid + 1 } else hi = mid - 1
         }
         var i = last
-        var steps = 0
-        while (i >= 0 && steps < 8) {
+        while (i >= 0) {
             if (entries[i].endTimeMs > timeMs) return i
-            i--; steps++
+            if (maxEnd != null && maxEnd[i] <= timeMs) break // kein früherer Eintrag läuft noch
+            i--
         }
         return -1
     }

@@ -529,7 +529,7 @@ private fun SettingsPanel(
         }
         Text(formatOffset(offsetMs), Modifier.fillMaxWidth(), textAlign = TextAlign.Center, fontFamily = AppTheme.Mono, fontSize = 34.sp, fontWeight = FontWeight.Bold, color = AppTheme.Accent)
         Text(
-            "Verschiebt die Untertitel gegenüber der Filmzeit. Positiv = Untertitel erscheinen später.",
+            "Verschiebt die Untertitel gegenüber der Filmzeit. Positiv = Untertitel erscheinen früher.",
             fontSize = 12.sp, color = AppTheme.TextSecondary, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(),
         )
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -639,9 +639,10 @@ private fun LockOverlay(onUnlock: () -> Unit) {
                             awaitEachGesture {
                                 awaitFirstDown().consume()
                                 holding = true
-                                val up = withTimeoutOrNull(1000) { waitForUpOrCancellation() }
+                                // null nur bei Timeout; Loslassen oder Abbruch (Finger rutscht ab) beenden den Block regulär
+                                val heldFullSecond = withTimeoutOrNull(1000) { waitForUpOrCancellation(); Unit } == null
                                 holding = false
-                                if (up == null) { onUnlock() ; waitForUpOrCancellation() }
+                                if (heldFullSecond) { onUnlock(); waitForUpOrCancellation() }
                             }
                         },
                     contentAlignment = Alignment.Center,

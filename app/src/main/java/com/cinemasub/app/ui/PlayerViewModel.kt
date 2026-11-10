@@ -27,6 +27,7 @@ class PlayerViewModel(private val repo: SubtitleRepository, private val fileId: 
     private val engine = SynchronizationEngine()
     private var job: Job? = null
     private var entries: List<SubtitleEntry> = emptyList()
+    private var maxEnd = LongArray(0)
     private var speedBeforeBoost: Float? = null
 
     private val _loaded = MutableStateFlow(false)
@@ -78,7 +79,10 @@ class PlayerViewModel(private val repo: SubtitleRepository, private val fileId: 
             val f = repo.get(fileId)
             if (f == null) { _error.value = "Datei nicht gefunden"; return@launch }
             try {
-                entries = repo.load(f)
+                val loadedEntries = repo.load(f)
+                // Erst die Hilfstabelle, dann die Liste: beide müssen für publish() zusammenpassen
+                maxEnd = SubtitleLookup.prefixMaxEnd(loadedEntries)
+                entries = loadedEntries
             } catch (e: Exception) {
                 if (e is kotlin.coroutines.cancellation.CancellationException) throw e
                 _error.value = "Datei kann nicht gelesen werden – wurde sie verschoben oder gelöscht?"
@@ -116,7 +120,7 @@ class PlayerViewModel(private val repo: SubtitleRepository, private val fileId: 
         val film = engine.filmTimeMs()
         _filmMs.value = film
         _running.value = engine.running
-        _currentIndex.value = SubtitleLookup.activeIndex(entries, film + engine.offsetMs)
+        _currentIndex.value = SubtitleLookup.activeIndex(entries, film + engine.offsetMs, maxEnd)
     }
 
     private suspend fun tickLoop() {
