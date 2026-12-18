@@ -18,7 +18,7 @@ Die installierte App `com.cinemasub.app` auf dem Handy enthält echte Nutzerdate
 
 - Vor jedem Gerätetest ein Backup in der App (Einstellungen → Sichern, ZIP).
 - **Niemals** auf dem Gerät: `adb uninstall com.cinemasub.app`, `adb shell pm clear com.cinemasub.app`, `run-as com.cinemasub.app` mit Schreibzugriff, Installieren über die echte App.
-- Testbuilds nur mit eigener `applicationId` (geplant: `applicationIdSuffix ".dev"` für Debug, Umsetzung erst nach ausdrücklichem Ja). Bis dahin keine Debug-Installation auf dem Gerät.
+- Testbuilds laufen als eigene App: Der Debug-Build hat `applicationIdSuffix ".dev"` (`com.cinemasub.app.dev`, Name „CinemaSub Dev"). Auf dem Gerät nur den Debug-Build installieren (`./gradlew installDebug`), nie `installRelease`. Das Suffix nicht entfernen.
 - Nur die Hauptsitzung berührt das Handy. Subagents haben keinen Gerätezugriff, pushen nicht und mergen nicht nach `main`.
 - Room: keine destruktive Migration. Jede Schemaänderung braucht eine echte `Migration`, ein neues Schema unter `app/schemas/` und einen Test.
 - Änderungen an `AppSettings` müssen alte Backups importierbar lassen (Unit-Test in `BackupCodecTest`).

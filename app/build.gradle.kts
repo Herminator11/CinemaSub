@@ -28,6 +28,12 @@ android {
     }
 
     buildTypes {
+        debug {
+            // Eigene App neben der echten: Testbuilds dürfen com.cinemasub.app
+            // und ihre Daten nie überschreiben (siehe CLAUDE.md, Datensicherheit).
+            applicationIdSuffix = ".dev"
+            versionNameSuffix = "-dev"
+        }
         release {
             isMinifyEnabled = false
         }
