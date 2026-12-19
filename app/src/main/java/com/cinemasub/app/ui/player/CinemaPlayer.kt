@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -42,8 +41,9 @@ internal fun CinemaPlayer(
     filmMs: () -> Long,
     countdownMs: () -> Long?,
     actions: PlayerActions,
-    inPip: Boolean,
+    pip: PipController?,
 ) {
+    val inPip = pip?.inPip ?: false
     val activity = LocalActivity.current
     val window = activity?.window
     val touchExploration by rememberTouchExplorationEnabled()
@@ -70,14 +70,8 @@ internal fun CinemaPlayer(
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { actions.save() }
 
     // Schwebendes Untertitel-Fenster: automatisch beim Verlassen, solange die Uhr läuft oder ein Timer zählt
-    if (activity != null) {
-        DisposableEffect(activity) {
-            Pip.onToggle = actions.togglePlay
-            onDispose { Pip.disable(activity) }
-        }
-        LaunchedEffect(state.running, state.countdownActive) {
-            Pip.update(activity, running = state.running, cinemaOpen = true, armed = state.running || state.countdownActive)
-        }
+    if (pip != null) {
+        PipRegistration(pip, running = state.running, armed = state.running || state.countdownActive, onToggle = actions.togglePlay)
     }
 
     // Steuerung nach Ruhezeit ausblenden – nicht bei offenem Panel/Dialog und nicht bei aktivem TalkBack (P-A5, P-E8)
