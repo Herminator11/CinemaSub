@@ -1,6 +1,6 @@
 # CinemaSub
 
-Android-App (Kotlin, Jetpack Compose, Material 3, Room, Koin), mit der man im Kino Untertitel auf dem Handy mitliest. Eigener App-Code liegt in `:app` (`com.cinemasub.app`): Bibliothek (`HomeScreen`), Untertitelsuche über SubDL (`FindSubtitlesScreen`), Einstellungen mit Backup (`SettingsScreen`) und Player (`PlayerScreen`, Bild-im-Bild über `Pip`). Die Module unter `core/` und `feature/player` stammen aus NextPlayer (GPL-3.0, siehe `LICENSE-NextPlayer-GPL3`).
+Android-App (Kotlin, Jetpack Compose, Material 3, Room, Koin), mit der man im Kino Untertitel auf dem Handy mitliest. Eigener App-Code liegt in `:app` (`com.cinemasub.app`): Bibliothek (`HomeScreen`), Untertitelsuche über SubDL (`FindSubtitlesScreen`), Einstellungen mit Backup (`SettingsScreen`) und Player (`PlayerScreen`, Bild-im-Bild über `Pip`). Je Screen ein Paket unter `ui/` (`home`, `search`, `settings`, `player`) mit zustandslosem Inhalt (`…Content(state, actions)`) und eigener Textdatei `res/values/strings_<screen>.xml`; gemeinsame Bausteine in `ui/components/`, der Untertiteltext in `ui/SubtitleText.kt`. Die Module unter `core/` und `feature/player` stammen aus NextPlayer (GPL-3.0, siehe `LICENSE-NextPlayer-GPL3`).
 
 Laufender Umbau: `docs/umbauplan.md` (Phasen, Freigabe-Stellen, Arbeitsweise mit Subagents).
 
@@ -126,4 +126,4 @@ Regeln dazu:
 
 ## Screenshots
 
-`./gradlew :app:testDebugUnitTest --tests "*ScreenshotTest*" -Pscreenshots.dir="$PWD/ab-test/screenshots/b"` rendert alle Zustände (Home, Suche, Einstellungen, Player; hoch und quer) auf der JVM (Robolectric + Roborazzi), ohne Emulator und ohne Netzwerk (die API-Keys in `local.properties` müssen gesetzt sein, sonst bricht der Suche-Test mit Meldung ab). Vorher-Stand: `ab-test/screenshots/a/`. Nach UI-Änderungen die Bilder ansehen. Details: `ab-test/README.md`.
+`./gradlew :app:testDebugUnitTest --tests "*ScreenshotTest*" -Pscreenshots.dir="$PWD/ab-test/screenshots/b"` rendert alle Zustände (Home, Suche, Einstellungen, Player; hoch und quer) auf der JVM (Robolectric + Roborazzi), ohne Emulator, ohne Netzwerk und ohne API-Keys (die Suche wird als zustandsloser `SearchScreen` mit festem Zustand gerendert). Vorher-Stand: `ab-test/screenshots/a/`. Die Tests finden Elemente über Texte; alle Selektoren stehen in `object Sel` (`ScreenshotHarness.kt`) und müssen bei Textänderungen mitgezogen werden. Nach UI-Änderungen die Bilder ansehen. Details: `ab-test/README.md`.
