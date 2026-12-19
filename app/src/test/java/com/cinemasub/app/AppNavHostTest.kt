@@ -31,12 +31,14 @@ import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.koin.android.ext.koin.androidContext
+import org.koin.core.context.GlobalContext
 import org.koin.core.context.stopKoin
 import org.koin.dsl.module
 import org.koin.plugin.module.dsl.startKoin
@@ -89,13 +91,18 @@ class AppNavHostTest {
             modules(
                 module {
                     single { db }
-                    single { repo.settings }
                     single { repo }
                     single<TitleSearch> { FakeTitleSearch() }
                     single<SubtitleSource> { FakeSubtitleSource() }
                 },
             )
         }
+        // Der Override muss greifen: sonst liefen die Tests gegen die echte Datei-DB und echte Netzquellen
+        val koin = GlobalContext.get()
+        assertSame(db, koin.get<AppDatabase>())
+        assertSame(repo, koin.get<SubtitleRepository>())
+        assertTrue(koin.get<TitleSearch>() is FakeTitleSearch)
+        assertTrue(koin.get<SubtitleSource>() is FakeSubtitleSource)
         shadowOf(context.contentResolver).registerInputStreamSupplier(Uri.parse(ScreenshotFixtures.SRT_URI)) {
             ScreenshotFixtures.SRT.byteInputStream()
         }
