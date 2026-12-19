@@ -1,3 +1,4 @@
 <resources>
+    <!-- Fensterhintergrund, bevor Compose zeichnet. Gleicher Wert wie AppTheme.DarkBg (ui/Theme.kt), ThemeTokenTest prüft das. -->
     <color name="cs_bg">#FF090C12</color>
 </resources>
