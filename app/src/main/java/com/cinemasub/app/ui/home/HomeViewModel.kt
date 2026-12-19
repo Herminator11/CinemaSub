@@ -1,4 +1,4 @@
-package com.cinemasub.app.ui
+package com.cinemasub.app.ui.home
 
 import android.net.Uri
 import androidx.lifecycle.ViewModel
@@ -9,19 +9,21 @@ import com.cinemasub.app.data.LibraryQuery
 import com.cinemasub.app.data.SortMode
 import com.cinemasub.app.data.SubtitleFile
 import com.cinemasub.app.data.SubtitleRepository
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-/** Meldung mit Rückgängig-Aktion für die Snackbar. */
-data class UndoEvent(val message: String, val undo: () -> Unit)
-
 class HomeViewModel(private val repo: SubtitleRepository) : ViewModel() {
-    val files: StateFlow<List<SubtitleFile>> =
-        repo.files.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    /** Alle Dateien; `null`, solange Room noch nicht geantwortet hat (H-F1: kein Leer-Zustand beim Start). */
+    val files: StateFlow<List<SubtitleFile>?> =
+        repo.files.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
     // Suche, Sortierung und Filter
     private val _query = MutableStateFlow("")
@@ -50,23 +52,57 @@ class HomeViewModel(private val repo: SubtitleRepository) : ViewModel() {
     val expanded: StateFlow<Set<String>> = _expanded
     fun toggleGroup(key: String) { _expanded.value = _expanded.value.let { if (key in it) it - key else it + key } }
 
-    init { viewModelScope.launch { repo.backfillPosters() } }
+    // Import und Poster-Suche im Hintergrund (H-F6, H-F7)
+    private val _importing = MutableStateFlow(false)
+    private val _backfilling = MutableStateFlow(true)
 
-    private val _message = MutableStateFlow<String?>(null)
-    val message: StateFlow<String?> = _message
-    fun messageShown() { _message.value = null }
+    /** Läuft gerade ein Import oder die Poster-Suche für noch ungeprüfte Dateien? */
+    val busy: StateFlow<Boolean> =
+        combine(_importing, _backfilling, repo.files) { importing, backfilling, all ->
+            importing || (backfilling && all.any { !it.posterChecked })
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+
+    init {
+        viewModelScope.launch {
+            try {
+                repo.backfillPosters()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                // Ohne Netz bleibt die Zuordnung offen; der nächste Start versucht es erneut.
+            } finally {
+                _backfilling.value = false
+            }
+        }
+    }
+
+    /** Einmal-Meldungen: ein Kanal statt StateFlow, damit dieselbe Meldung auch zweimal hintereinander erscheint. */
+    private val _messages = Channel<HomeMessage>(Channel.BUFFERED)
+    val messages: Flow<HomeMessage> = _messages.receiveAsFlow()
 
     private val _undo = MutableStateFlow<UndoEvent?>(null)
     val undo: StateFlow<UndoEvent?> = _undo
     fun undoShown() { _undo.value = null }
 
-    fun import(uri: Uri, onDone: (String) -> Unit) {
+    fun import(uri: Uri) {
         viewModelScope.launch {
-            try {
-                onDone(repo.import(uri).id)
-            } catch (e: Exception) {
-                _message.value = e.message ?: "Import fehlgeschlagen"
+            _importing.value = true
+            val started = System.currentTimeMillis()
+            val message = try {
+                val file = repo.import(uri)
+                val title = file.mediaTitle ?: file.name
+                // Eine schon vorhandene Datei liefert das Repository unverändert zurück (älterer Zeitstempel).
+                if (file.createdAt < started) HomeMessage.AlreadyInLibrary(title) else HomeMessage.Added(title)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: IllegalArgumentException) {
+                HomeMessage.ImportNoSubtitles
+            } catch (_: Exception) {
+                HomeMessage.ImportFailed
+            } finally {
+                _importing.value = false
             }
+            _messages.send(message)
         }
     }
 
@@ -74,9 +110,8 @@ class HomeViewModel(private val repo: SubtitleRepository) : ViewModel() {
         viewModelScope.launch {
             when (repo.lookupPoster(file, query)) {
                 SubtitleRepository.LookupResult.MATCHED -> Unit
-                SubtitleRepository.LookupResult.NO_MATCH ->
-                    _message.value = "Kein Treffer${query?.takeIf { it.isNotBlank() }?.let { " für „$it“" } ?: ""} – die bisherige Zuordnung bleibt."
-                SubtitleRepository.LookupResult.OFFLINE -> _message.value = "TMDB ist gerade nicht erreichbar."
+                SubtitleRepository.LookupResult.NO_MATCH -> _messages.send(HomeMessage.NoMatch(query))
+                SubtitleRepository.LookupResult.OFFLINE -> _messages.send(HomeMessage.TmdbOffline)
             }
         }
     }
@@ -84,14 +119,14 @@ class HomeViewModel(private val repo: SubtitleRepository) : ViewModel() {
     fun delete(file: SubtitleFile) {
         viewModelScope.launch {
             repo.delete(file)
-            _undo.value = UndoEvent("„${file.mediaTitle ?: file.name}“ entfernt") { viewModelScope.launch { repo.restore(file) } }
+            _undo.value = UndoEvent(HomeMessage.Removed(file.mediaTitle ?: file.name)) { viewModelScope.launch { repo.restore(file) } }
         }
     }
 
     fun deleteAll(files: List<SubtitleFile>, label: String) {
         viewModelScope.launch {
             files.forEach { repo.delete(it) }
-            _undo.value = UndoEvent("$label (${files.size} Folgen) entfernt") { viewModelScope.launch { files.forEach { repo.restore(it) } } }
+            _undo.value = UndoEvent(HomeMessage.RemovedEpisodes(label, files.size)) { viewModelScope.launch { files.forEach { repo.restore(it) } } }
         }
     }
 
@@ -99,7 +134,7 @@ class HomeViewModel(private val repo: SubtitleRepository) : ViewModel() {
         viewModelScope.launch {
             val before = files.mapNotNull { repo.get(it.id) }
             before.forEach { repo.resetProgress(it.id) }
-            _undo.value = UndoEvent("$label (${before.size} Folgen) zurückgesetzt") { viewModelScope.launch { before.forEach { repo.restoreProgress(it) } } }
+            _undo.value = UndoEvent(HomeMessage.ResetEpisodes(label, before.size)) { viewModelScope.launch { before.forEach { repo.restoreProgress(it) } } }
         }
     }
 
@@ -108,7 +143,7 @@ class HomeViewModel(private val repo: SubtitleRepository) : ViewModel() {
         viewModelScope.launch {
             val current = repo.get(file.id) ?: return@launch
             repo.resetProgress(file.id)
-            _undo.value = UndoEvent("„${file.mediaTitle ?: file.name}“ zurückgesetzt") { viewModelScope.launch { repo.restoreProgress(current) } }
+            _undo.value = UndoEvent(HomeMessage.Reset(file.mediaTitle ?: file.name)) { viewModelScope.launch { repo.restoreProgress(current) } }
         }
     }
 

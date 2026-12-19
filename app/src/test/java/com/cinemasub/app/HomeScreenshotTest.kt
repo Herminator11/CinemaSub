@@ -4,15 +4,27 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
+import com.cinemasub.app.ui.CinemaTheme
+import com.cinemasub.app.ui.home.HomeActions
+import com.cinemasub.app.ui.home.HomeContent
+import com.cinemasub.app.ui.home.HomeState
 import org.junit.Test
 
-/** Home: leer, Liste, Serie aufgeklappt, Kontextmenü. */
+/** Home: lädt, leer, Liste, Serie aufgeklappt, Kontextmenü. */
 class HomeScreenshotTest(device: String, qualifiers: String) : ScreenshotHarness(device, qualifiers) {
 
     private fun showHomeWithList() {
         seed()
         showHome()
         settle { exists(hasText(Sel.HOME_FIRST_CARD, substring = true)) }
+    }
+
+    @Test
+    fun homeLoading() {
+        // Zustandslos gerendert: Room antwortet im Test sofort, der Lade-Zustand wäre sonst nicht zu sehen.
+        rule.setContent { CinemaTheme { HomeContent(HomeState(all = null), HomeActions()) } }
+        advance(600)
+        capture("home-laden")
     }
 
     @Test

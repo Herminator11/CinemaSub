@@ -29,8 +29,8 @@ import com.cinemasub.app.data.SettingsRepository
 import com.cinemasub.app.data.SubtitleRepository
 import com.cinemasub.app.data.TmdbClient
 import com.cinemasub.app.ui.CinemaTheme
-import com.cinemasub.app.ui.HomeScreen
-import com.cinemasub.app.ui.HomeViewModel
+import com.cinemasub.app.ui.home.HomeScreen
+import com.cinemasub.app.ui.home.HomeViewModel
 import com.cinemasub.app.ui.player.PlayerScreen
 import com.cinemasub.app.ui.player.PlayerViewModel
 import com.cinemasub.app.ui.search.FindState
