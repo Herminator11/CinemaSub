@@ -1,7 +1,6 @@
 package com.cinemasub.app.ui.search
 
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.cinemasub.app.data.SubdlClient
 import com.cinemasub.app.data.SubdlSubtitle
@@ -18,7 +17,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import org.koin.core.annotation.KoinViewModel
 
+@KoinViewModel
 class FindSubtitlesViewModel(
     private val repo: SubtitleRepository,
     private val titles: TitleSearch,
@@ -119,10 +120,5 @@ class FindSubtitlesViewModel(
                 _state.update { it.copy(downloading = null) }
             }
         }
-    }
-
-    class Factory(private val repo: SubtitleRepository) : ViewModelProvider.Factory {
-        @Suppress("UNCHECKED_CAST")
-        override fun <T : ViewModel> create(modelClass: Class<T>): T = FindSubtitlesViewModel(repo, com.cinemasub.app.data.TmdbClient, SubdlClient) as T
     }
 }

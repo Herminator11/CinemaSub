@@ -169,7 +169,7 @@ abstract class ScreenshotHarness(private val device: String, private val qualifi
     // --- Screens ---
 
     protected fun showHome() = rule.setContent {
-        CinemaTheme { HomeScreen(viewModel(factory = HomeViewModel.Factory(repo)), onOpen = {}, onFind = {}, onSettings = {}) }
+        CinemaTheme { HomeScreen(viewModel { HomeViewModel(repo) }, onOpen = {}, onFind = {}, onSettings = {}) }
     }
 
     /** Die Suche läuft über den zustandslosen [SearchScreen] mit festem Zustand (kein Netzwerk, keine API-Keys nötig). */
@@ -178,11 +178,11 @@ abstract class ScreenshotHarness(private val device: String, private val qualifi
     }
 
     protected fun showSettings() = rule.setContent {
-        CinemaTheme { SettingsScreen(viewModel(factory = SettingsViewModel.Factory(repo)), onBack = {}) }
+        CinemaTheme { SettingsScreen(viewModel { SettingsViewModel(repo) }, onBack = {}) }
     }
 
     protected fun showPlayer(id: String) = rule.setContent {
-        CinemaTheme { PlayerScreen(viewModel(key = id, factory = PlayerViewModel.Factory(repo, id)), onExit = {}) }
+        CinemaTheme { PlayerScreen(viewModel(key = id) { PlayerViewModel(repo, id) }, onExit = {}) }
     }
 
     // --- Zeit, Suche, Aufnahme ---

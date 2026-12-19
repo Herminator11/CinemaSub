@@ -90,6 +90,8 @@ dependencies {
     implementation(libs.androidx.navigation.compose)
     implementation(libs.koin.android)
     implementation(libs.koin.annotations)
+    // koinViewModel() in Compose, im Scope des NavBackStackEntry
+    implementation(libs.koin.compose.viewmodel)
     implementation(libs.coil.compose)
     implementation(libs.androidx.compose.icons)
     implementation(libs.coil.network.okhttp)
