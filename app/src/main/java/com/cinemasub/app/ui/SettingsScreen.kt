@@ -6,7 +6,9 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
+import com.cinemasub.app.ui.theme.CinemaType
+import com.cinemasub.app.ui.theme.PlayerColors
+
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
@@ -16,9 +18,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.cinemasub.app.BuildConfig
 import com.cinemasub.app.data.AppSettings
 import com.cinemasub.app.data.Languages
@@ -57,7 +57,7 @@ fun SettingsScreen(vm: SettingsViewModel, onBack: () -> Unit) {
         containerColor = Color.Transparent,
         topBar = {
             TopAppBar(
-                title = { Text("EINSTELLUNGEN", fontFamily = AppTheme.Display, fontSize = 28.sp, letterSpacing = 2.sp) },
+                title = { Text("EINSTELLUNGEN", style = MaterialTheme.typography.headlineMedium) },
                 navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Zurück") } },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = Color.Transparent, titleContentColor = AppTheme.Accent, navigationIconContentColor = AppTheme.TextPrimary,
@@ -94,7 +94,7 @@ fun SettingsScreen(vm: SettingsViewModel, onBack: () -> Unit) {
                 // Vorschau auf schwarzem Grund wie im Saal
                 Box(
                     Modifier.fillMaxWidth().heightIn(min = if (s.subtitlePosition == SubtitlePosition.CENTER) 120.dp else 140.dp)
-                        .background(Color.Black, RoundedCornerShape(12.dp)).padding(12.dp),
+                        .background(PlayerColors.screen, MaterialTheme.shapes.small).padding(12.dp),
                     contentAlignment = when (s.subtitlePosition) {
                         SubtitlePosition.TOP -> Alignment.TopCenter
                         SubtitlePosition.CENTER -> Alignment.Center
@@ -141,11 +141,12 @@ fun SettingsScreen(vm: SettingsViewModel, onBack: () -> Unit) {
                 Hint("Speichert alle Titel mit Position, Sync und Einstellungen samt Untertiteldateien in einer ZIP-Datei – etwa für einen Handywechsel.")
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Button(
+                        shape = MaterialTheme.shapes.small,
                         onClick = { exportLauncher.launch("cinemasub-sicherung-${SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())}.zip") },
                         enabled = !busy, modifier = Modifier.weight(1f),
                         colors = ButtonDefaults.buttonColors(containerColor = AppTheme.Accent, contentColor = AppTheme.DarkBg),
                     ) { Text("Sichern") }
-                    OutlinedButton(onClick = { confirmImport = true }, enabled = !busy, modifier = Modifier.weight(1f)) { Text("Wiederherstellen") }
+                    OutlinedButton(shape = MaterialTheme.shapes.small, onClick = { confirmImport = true }, enabled = !busy, modifier = Modifier.weight(1f)) { Text("Wiederherstellen") }
                 }
                 if (busy) LinearProgressIndicator(Modifier.fillMaxWidth(), color = AppTheme.Accent)
             }
@@ -156,7 +157,7 @@ fun SettingsScreen(vm: SettingsViewModel, onBack: () -> Unit) {
                     Label("${st.files} heruntergeladene Datei(en) · ${formatBytes(st.bytes)}")
                     if (st.orphanFiles > 0) {
                         Hint("${st.orphanFiles} davon gehören zu keinem Titel mehr (${formatBytes(st.orphanBytes)}).")
-                        OutlinedButton(onClick = vm::cleanup) { Text("Aufräumen") }
+                        OutlinedButton(shape = MaterialTheme.shapes.small, onClick = vm::cleanup) { Text("Aufräumen") }
                     } else Hint("Nichts aufzuräumen.")
                 }
             }
@@ -174,25 +175,25 @@ fun SettingsScreen(vm: SettingsViewModel, onBack: () -> Unit) {
         AlertDialog(
             onDismissRequest = { confirmImport = false },
             containerColor = AppTheme.DarkSurface,
-            title = { Text("Sicherung wiederherstellen?", fontFamily = AppTheme.Display, fontSize = 24.sp, color = AppTheme.TextPrimary) },
+            title = { Text("Sicherung wiederherstellen?", style = MaterialTheme.typography.headlineSmall, color = AppTheme.TextPrimary) },
             text = {
                 Text(
                     "Neue Titel werden hinzugefügt. Vorhandene werden nur überschrieben, wenn die Sicherung sie später genutzt hat. " +
                         "Auch die Einstellungen werden aus der Sicherung übernommen.",
-                    fontFamily = AppTheme.Body, color = AppTheme.TextSecondary,
+                    style = MaterialTheme.typography.bodyMedium, color = AppTheme.TextSecondary,
                 )
             },
-            confirmButton = { TextButton(onClick = { confirmImport = false; importLauncher.launch(arrayOf("application/zip", "application/octet-stream", "*/*")) }) { Text("Datei wählen") } },
-            dismissButton = { TextButton(onClick = { confirmImport = false }) { Text("Abbrechen") } },
+            confirmButton = { TextButton(shape = MaterialTheme.shapes.small, onClick = { confirmImport = false; importLauncher.launch(arrayOf("application/zip", "application/octet-stream", "*/*")) }) { Text("Datei wählen") } },
+            dismissButton = { TextButton(shape = MaterialTheme.shapes.small, onClick = { confirmImport = false }) { Text("Abbrechen") } },
         )
     }
     notice?.let { n ->
         AlertDialog(
             onDismissRequest = vm::noticeShown,
             containerColor = AppTheme.DarkSurface,
-            title = { Text(n.title, fontFamily = AppTheme.Display, fontSize = 24.sp, color = AppTheme.TextPrimary) },
-            text = { Text(n.text, fontFamily = AppTheme.Body, color = AppTheme.TextSecondary) },
-            confirmButton = { TextButton(onClick = vm::noticeShown) { Text("OK") } },
+            title = { Text(n.title, style = MaterialTheme.typography.headlineSmall, color = AppTheme.TextPrimary) },
+            text = { Text(n.text, style = MaterialTheme.typography.bodyMedium, color = AppTheme.TextSecondary) },
+            confirmButton = { TextButton(shape = MaterialTheme.shapes.small, onClick = vm::noticeShown) { Text("OK") } },
         )
     }
 }
@@ -203,20 +204,20 @@ private fun sliderColors() = SliderDefaults.colors(thumbColor = AppTheme.Accent,
 @Composable
 private fun Section(title: String, content: @Composable ColumnScope.() -> Unit) {
     Column(
-        Modifier.fillMaxWidth().background(AppTheme.DarkSurface, RoundedCornerShape(16.dp)).padding(16.dp),
+        Modifier.fillMaxWidth().background(AppTheme.DarkSurface, MaterialTheme.shapes.medium).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text(title, fontFamily = AppTheme.Display, fontSize = 22.sp, letterSpacing = 1.sp, color = AppTheme.Accent)
+        Text(title, style = MaterialTheme.typography.titleLarge, color = AppTheme.Accent)
         content()
     }
 }
 
 @Composable
 private fun Label(text: String, modifier: Modifier = Modifier) =
-    Text(text, modifier, fontFamily = AppTheme.Body, fontSize = 15.sp, fontWeight = FontWeight.Medium, color = AppTheme.TextPrimary)
+    Text(text, modifier, style = MaterialTheme.typography.titleSmall, color = AppTheme.TextPrimary)
 
 @Composable
-private fun Hint(text: String) = Text(text, fontFamily = AppTheme.Body, fontSize = 13.sp, color = AppTheme.TextSecondary)
+private fun Hint(text: String) = Text(text, style = CinemaType.caption, color = AppTheme.TextSecondary)
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -225,7 +226,7 @@ private fun <T> Chips(options: List<T>, selected: T, label: (T) -> String, swatc
         options.forEach { o ->
             FilterChip(
                 selected = o == selected, onClick = { onSelect(o) },
-                label = { Text(label(o), fontFamily = AppTheme.Body, fontWeight = FontWeight.Medium) },
+                label = { Text(label(o), style = MaterialTheme.typography.labelLarge) },
                 leadingIcon = swatch?.let { sw -> { Box(Modifier.size(14.dp).clip(CircleShape).background(sw(o))) } },
                 colors = FilterChipDefaults.filterChipColors(
                     containerColor = AppTheme.DarkSurface2, labelColor = AppTheme.TextSecondary,

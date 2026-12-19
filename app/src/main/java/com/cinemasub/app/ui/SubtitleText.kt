@@ -19,6 +19,8 @@ import androidx.compose.ui.unit.sp
 import com.cinemasub.app.data.AppSettings
 import com.cinemasub.app.data.SubtitleFont
 import com.cinemasub.app.data.SubtitleOutline
+import com.cinemasub.app.ui.theme.SubtitleColors
+
 
 private fun fontFamilyOf(f: SubtitleFont): FontFamily = when (f) {
     SubtitleFont.SYSTEM -> FontFamily.Default
@@ -27,23 +29,31 @@ private fun fontFamilyOf(f: SubtitleFont): FontFamily = when (f) {
     SubtitleFont.MONO -> AppTheme.Mono
 }
 
+/** Zeilenhöhe als Vielfaches der Schriftgröße. */
+private const val LINE_HEIGHT_FACTOR = 1.22f
+/** Konturbreite als Anteil der Schriftgröße. */
+private const val OUTLINE_WIDTH_FACTOR = 0.14f
+/** Schatten in Pixeln (wie bisher dichteabhängig, vgl. P-E7). */
+private val SHADOW_OFFSET = Offset(0f, 3f)
+private const val SHADOW_BLUR = 12f
+
 /** Der Untertitel-Text im gewählten Aussehen – gemeinsam für Kino-Ansicht, schwebendes Fenster und Vorschau. */
 @Composable
 fun SubtitleText(text: String, settings: AppSettings, fontSizeSp: Float, modifier: Modifier = Modifier) {
     val color = Color(settings.subtitleColor.argb)
     val base = TextStyle(
         fontSize = fontSizeSp.sp,
-        lineHeight = (fontSizeSp * 1.22f).sp,
+        lineHeight = (fontSizeSp * LINE_HEIGHT_FACTOR).sp,
         fontFamily = fontFamilyOf(settings.subtitleFont),
         fontWeight = FontWeight(settings.subtitleWeight.weight),
         textAlign = TextAlign.Center,
     )
     when (settings.subtitleOutline) {
         SubtitleOutline.OUTLINE -> {
-            val strokePx = with(LocalDensity.current) { (fontSizeSp * 0.14f).sp.toPx() }
+            val strokePx = with(LocalDensity.current) { (fontSizeSp * OUTLINE_WIDTH_FACTOR).sp.toPx() }
             Box(modifier) {
                 Text(
-                    text, Modifier.fillMaxWidth(), color = Color.Black,
+                    text, Modifier.fillMaxWidth(), color = SubtitleColors.edge,
                     style = base.copy(drawStyle = Stroke(width = strokePx, join = StrokeJoin.Round)),
                 )
                 Text(text, Modifier.fillMaxWidth(), color = color, style = base)
@@ -51,7 +61,7 @@ fun SubtitleText(text: String, settings: AppSettings, fontSizeSp: Float, modifie
         }
         SubtitleOutline.SHADOW -> Text(
             text, modifier, color = color,
-            style = base.copy(shadow = Shadow(Color.Black, Offset(0f, 3f), 12f)),
+            style = base.copy(shadow = Shadow(SubtitleColors.edge, SHADOW_OFFSET, SHADOW_BLUR)),
         )
         SubtitleOutline.NONE -> Text(text, modifier, color = color, style = base)
     }
