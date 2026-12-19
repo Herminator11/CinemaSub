@@ -15,9 +15,13 @@ import androidx.activity.enableEdgeToEdge
 import androidx.core.content.ContextCompat
 import com.cinemasub.app.ui.CinemaTheme
 import com.cinemasub.app.ui.navigation.AppNavHost
+import com.cinemasub.app.data.SubtitleRepository
 import com.cinemasub.app.ui.player.Pip
+import org.koin.android.ext.android.inject
 
 class MainActivity : ComponentActivity() {
+    private val repo: SubtitleRepository by inject()
+
     private val pipReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
             if (intent?.action == Pip.ACTION_TOGGLE) Pip.onToggle?.invoke()
@@ -63,7 +67,6 @@ class MainActivity : ComponentActivity() {
             statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
         )
-        val repo = (application as CinemaSubApp).repository
         setContent {
             CinemaTheme { AppNavHost(repo) }
         }
