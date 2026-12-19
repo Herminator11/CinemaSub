@@ -72,6 +72,6 @@ private fun LoadedPlayer(vm: PlayerViewModel, onExit: () -> Unit) {
         filmMs = { filmMs.value },
         countdownMs = { countdownMs.value },
         actions = actions,
-        inPip = Pip.inPip,
+        pip = LocalPipController.current,
     )
 }
