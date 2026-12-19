@@ -42,6 +42,23 @@ android {
         compose = true
         buildConfig = true
     }
+
+    testOptions {
+        unitTests {
+            // Robolectric braucht die App-Ressourcen; Roborazzi schreibt die Screenshots nach ab-test/
+            isIncludeAndroidResources = true
+            all {
+                // Robolectric greift für SDK 36 auf JDK-Interna zu
+                it.jvmArgs("--add-exports=java.base/jdk.internal.access=ALL-UNNAMED")
+                it.systemProperty("roborazzi.test.record", "true")
+                it.systemProperty(
+                    "screenshots.dir",
+                    providers.gradleProperty("screenshots.dir").orNull
+                        ?: layout.buildDirectory.dir("screenshots").get().asFile.path,
+                )
+            }
+        }
+    }
 }
 
 ksp {
@@ -76,4 +93,12 @@ dependencies {
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20240303")
+
+    // Screenshot-Tests auf der JVM (ScreenshotTest.kt)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.roborazzi)
+    testImplementation(libs.roborazzi.compose)
+    testImplementation(libs.coil.test)
+    testImplementation("androidx.compose.ui:ui-test-junit4")
+    debugImplementation("androidx.compose.ui:ui-test-manifest")
 }

@@ -97,3 +97,7 @@ Regeln dazu:
 - Eine Akzentfarbe (Cyan). Sie markiert die Hauptaktion eines Screens und Werte, die vom Standard abweichen (Offset ungleich 0, Tempo ungleich 1×).
 - `Typography`, `Shapes` und Scrim-Farben für den Player werden in Phase 3 aus den bestehenden Werten als Tokens angelegt; bis dahin keine neuen Literale.
 - Der Untertiteltext richtet sich nach den Darstellungs-Einstellungen des Nutzers (`AppSettings`, `SubtitleText.kt`).
+
+## Screenshots
+
+`./gradlew :app:testDebugUnitTest --tests "*ScreenshotTest*" -Pscreenshots.dir="$PWD/ab-test/screenshots/b"` rendert alle Zustände (Home, Suche, Einstellungen, Player; hoch und quer) auf der JVM (Robolectric + Roborazzi), ohne Emulator und ohne Netzwerk (die API-Keys in `local.properties` müssen gesetzt sein, sonst bricht der Suche-Test mit Meldung ab). Vorher-Stand: `ab-test/screenshots/a/`. Nach UI-Änderungen die Bilder ansehen. Details: `ab-test/README.md`.
