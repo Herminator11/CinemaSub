@@ -3,6 +3,7 @@ package com.cinemasub.app.ui.player
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -77,21 +78,34 @@ internal fun ControlsOverlay(
         Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 16.dp, vertical = if (compact) 4.dp else 8.dp)) {
             SeekBar(filmMs, state.lengthMs, callbacks.onSeekTo)
             if (compact) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
-                        TimerChip(state.countdownActive, callbacks.onTimer)
-                        SpeedChip(state.speed, callbacks.onSpeed)
-                        SyncChip(state.offsetMs, callbacks.onSync)
-                    }
-                    Transport(state, callbacks, Modifier.padding(horizontal = 24.dp))
-                    Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        RotateChip(callbacks.onRotate)
-                        LockChip(callbacks.onLock)
-                    }
-                }
+                CompactRow(state, callbacks)
             } else {
                 Transport(state, callbacks, Modifier.fillMaxWidth().padding(vertical = 4.dp))
                 ChipRow(state, callbacks)
+            }
+        }
+    }
+}
+
+/**
+ * Querformat: Chips links, Transport, Chips rechts in einer Zeile. Die Gruppen nehmen ihre eigene Breite statt
+ * gleicher Hälften, sonst schnitt die linke (drei Chips) „Sync“ ab (Gerätetest 20.12., 780 dp). Unter
+ * [PlayerLayout.compactRowMinWidth] werden Drehen und Sperren zu Symbolknöpfen.
+ */
+@Composable
+private fun CompactRow(state: PlayerUiState, callbacks: ControlsCallbacks) {
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val iconOnly = maxWidth < PlayerLayout.compactRowMinWidth
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TimerChip(state.countdownActive, callbacks.onTimer)
+                SpeedChip(state.speed, callbacks.onSpeed)
+                SyncChip(state.offsetMs, callbacks.onSync)
+            }
+            Transport(state, callbacks, Modifier.padding(horizontal = 12.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                RotateChip(callbacks.onRotate, iconOnly)
+                LockChip(callbacks.onLock, iconOnly)
             }
         }
     }

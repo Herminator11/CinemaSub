@@ -36,10 +36,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.cinemasub.app.R
 import com.cinemasub.app.data.SubtitleFile
@@ -49,6 +51,9 @@ import kotlinx.coroutines.delay
 
 /** Platz unter der letzten Karte: FAB (56 dp) + Rand (16 dp) + Luft, damit nichts verdeckt bleibt (H-F2). */
 private val FabClearance = 96.dp
+/** Querformat: Der FAB schrumpft zum Symbol, die Karten lassen rechts seine Spalte frei (Gerätetest 20.12.). */
+private val FabColumn = 88.dp
+private const val COMPACT_HEIGHT_DP = 480
 
 /** Bibliothek ohne ViewModel: zeigt [state] und meldet Eingaben über [actions]. */
 @Composable
@@ -57,6 +62,8 @@ fun HomeContent(state: HomeState, actions: HomeActions, snackbar: SnackbarHostSt
     val closeSearch = { actions.onQuery(""); searching = false }
     BackHandler(enabled = searching) { closeSearch() } // H-F8
     val hasFiles = !state.all.isNullOrEmpty()
+    // Im Querformat passt die Liste oft ohne Scrollen auf den Schirm; der untere Abstand hilft dann nicht.
+    val compactHeight = LocalConfiguration.current.screenHeightDp < COMPACT_HEIGHT_DP
 
     Scaffold(
         modifier = Modifier.cinemaBackground(),
@@ -81,6 +88,7 @@ fun HomeContent(state: HomeState, actions: HomeActions, snackbar: SnackbarHostSt
                     // nur „Schaltfläche" (Gerätetest 20.12.).
                     icon = { Icon(Icons.Rounded.Search, contentDescription = findLabel) },
                     text = { Text(findLabel.uppercase(), style = CinemaType.monoAction) },
+                    expanded = !compactHeight,
                     containerColor = MaterialTheme.colorScheme.primary,
                     contentColor = MaterialTheme.colorScheme.onPrimary,
                     shape = MaterialTheme.shapes.medium,
@@ -107,7 +115,7 @@ fun HomeContent(state: HomeState, actions: HomeActions, snackbar: SnackbarHostSt
                         Text(stringResource(R.string.home_add_file), Modifier.padding(start = 8.dp))
                     }
                 }
-                else -> LibraryList(all, state, actions)
+                else -> LibraryList(all, state, actions, endPadding = if (compactHeight) FabColumn else 16.dp)
             }
             // Import oder Poster-Suche läuft (H-F6, H-F7): dünner Balken oben, verschiebt nichts.
             if (state.busy) {
@@ -133,12 +141,12 @@ private fun LoadingState(modifier: Modifier) {
 }
 
 @Composable
-private fun LibraryList(all: List<SubtitleFile>, state: HomeState, actions: HomeActions) {
+private fun LibraryList(all: List<SubtitleFile>, state: HomeState, actions: HomeActions, endPadding: Dp) {
     val visible = state.visible
     val (resume, rows) = remember(all, visible, state.expanded) { libraryRows(all, visible, state.expanded) }
     LazyColumn(
         Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = FabClearance),
+        contentPadding = PaddingValues(start = 16.dp, end = endPadding, bottom = FabClearance),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         item(key = "filters") {

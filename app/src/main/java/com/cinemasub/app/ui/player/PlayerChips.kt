@@ -9,9 +9,11 @@ import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -75,9 +77,24 @@ internal fun SyncChip(offsetMs: Long, onClick: () -> Unit) =
     ControlChip(Icons.Rounded.Tune, stringResource(R.string.player_sync), onClick, highlighted = offsetMs != 0L)
 
 @Composable
-internal fun RotateChip(onClick: () -> Unit) =
-    ControlChip(Icons.Rounded.ScreenRotation, stringResource(R.string.player_rotate), onClick)
+internal fun RotateChip(onClick: () -> Unit, iconOnly: Boolean = false) =
+    if (iconOnly) ControlIcon(Icons.Rounded.ScreenRotation, stringResource(R.string.player_rotate), onClick)
+    else ControlChip(Icons.Rounded.ScreenRotation, stringResource(R.string.player_rotate), onClick)
 
 @Composable
-internal fun LockChip(onClick: () -> Unit) =
-    ControlChip(Icons.Rounded.Lock, stringResource(R.string.player_lock), onClick)
+internal fun LockChip(onClick: () -> Unit, iconOnly: Boolean = false) =
+    if (iconOnly) ControlIcon(Icons.Rounded.Lock, stringResource(R.string.player_lock), onClick)
+    else ControlChip(Icons.Rounded.Lock, stringResource(R.string.player_lock), onClick)
+
+/** Schmales Querformat: Symbolknopf mit Beschriftung für TalkBack, gleiche Füllung wie die Chips. */
+@Composable
+private fun ControlIcon(icon: ImageVector, label: String, onClick: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    FilledTonalIconButton(
+        onClick = onClick,
+        shape = MaterialTheme.shapes.small,
+        colors = IconButtonDefaults.filledTonalIconButtonColors(
+            containerColor = scheme.secondaryContainer, contentColor = scheme.onSecondaryContainer,
+        ),
+    ) { Icon(icon, label) }
+}

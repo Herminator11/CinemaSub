@@ -36,6 +36,11 @@ internal object PlayerTiming {
 internal object PlayerLayout {
     /** Unter dieser Höhe (Querformat am Handy) wird die Steuerung einzeilig. */
     val compactHeight = 480.dp
+    /**
+     * Zeilenbreite, unter der im Querformat nicht alle Chips mit Text passen. Gemessen am Gerät (S931B): etwa 650 dp,
+     * mit „Timer aus" etwa 675 dp; die Zeile dort ist rund 714 dp breit.
+     */
+    val compactRowMinWidth = 680.dp
     /** Oberer Streifen: Titelzeile bzw. Uhr im Lesemodus. */
     val topReserve = 56.dp
     /** Unterer Streifen: Zeitstrahl, Start/Pause und Chips. */
