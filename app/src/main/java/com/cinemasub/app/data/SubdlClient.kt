@@ -34,14 +34,14 @@ class DownloadedSubtitle(val fileName: String, val bytes: ByteArray)
 class SubdlException(message: String) : IOException(message)
 
 /** Schlanker Client für die SubDL-API v1 (Suche per TMDB-ID, Download als ZIP). */
-object SubdlClient {
+object SubdlClient : SubtitleSource {
     private const val API = "https://api.subdl.com/api/v1/subtitles"
     private const val DOWNLOAD_HOST = "https://dl.subdl.com"
     private const val MAX_BYTES = 8 * 1024 * 1024
 
-    val isConfigured: Boolean get() = BuildConfig.SUBDL_API_KEY.isNotBlank()
+    override val isConfigured: Boolean get() = BuildConfig.SUBDL_API_KEY.isNotBlank()
 
-    suspend fun search(tmdbId: Int, mediaType: String, season: Int?, episode: Int?, language: String): List<SubdlSubtitle> =
+    override suspend fun search(tmdbId: Int, mediaType: String, season: Int?, episode: Int?, language: String): List<SubdlSubtitle> =
         withContext(Dispatchers.IO) {
             val url = buildString {
                 append("$API?api_key=${BuildConfig.SUBDL_API_KEY}&tmdb_id=$tmdbId&type=$mediaType")
@@ -77,7 +77,7 @@ object SubdlClient {
     }
 
     /** Lädt das ZIP und gibt die darin enthaltenen Untertiteldateien (.srt/.vtt) zurück. */
-    suspend fun download(sub: SubdlSubtitle): List<DownloadedSubtitle> = withContext(Dispatchers.IO) {
+    override suspend fun download(sub: SubdlSubtitle): List<DownloadedSubtitle> = withContext(Dispatchers.IO) {
         extractSubtitles(get(DOWNLOAD_HOST + sub.path))
     }
 

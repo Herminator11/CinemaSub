@@ -17,10 +17,10 @@ data class TmdbMatch(
 )
 
 /** Schlanker TMDB-Client (search/multi) – gleiche Quelle wie die Watchlist-App. */
-object TmdbClient {
+object TmdbClient : TitleSearch {
     const val IMAGE_BASE = "https://image.tmdb.org/t/p/w500"
 
-    val isConfigured: Boolean get() = BuildConfig.TMDB_API_KEY.isNotBlank()
+    override val isConfigured: Boolean get() = BuildConfig.TMDB_API_KEY.isNotBlank()
 
     /**
      * Sucht den besten Treffer. Gibt `null` zurück, wenn nichts gefunden wurde.
@@ -70,7 +70,7 @@ object TmdbClient {
     }
 
     /** Alle Film-/Serien-Treffer zu einem Suchtext, in TMDB-Reihenfolge (für die Titelauswahl). */
-    suspend fun searchTitles(query: String): List<TmdbMatch> =
+    override suspend fun searchTitles(query: String): List<TmdbMatch> =
         fetch(query).filter { it.mediaType == "movie" || it.mediaType == "tv" }
 
     private suspend fun search(query: String, year: Int?, preferSeries: Boolean): TmdbMatch? {

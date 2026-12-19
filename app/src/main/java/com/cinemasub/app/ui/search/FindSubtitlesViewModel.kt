@@ -6,7 +6,8 @@ import androidx.lifecycle.viewModelScope
 import com.cinemasub.app.data.SubdlClient
 import com.cinemasub.app.data.SubdlSubtitle
 import com.cinemasub.app.data.SubtitleRepository
-import com.cinemasub.app.data.TmdbClient
+import com.cinemasub.app.data.SubtitleSource
+import com.cinemasub.app.data.TitleSearch
 import com.cinemasub.app.data.TmdbMatch
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -18,7 +19,11 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-class FindSubtitlesViewModel(private val repo: SubtitleRepository) : ViewModel() {
+class FindSubtitlesViewModel(
+    private val repo: SubtitleRepository,
+    private val titles: TitleSearch,
+    private val subtitles: SubtitleSource,
+) : ViewModel() {
     private val _state = MutableStateFlow(FindState(language = repo.settings.settings.value.searchLanguage))
     val state: StateFlow<FindState> = _state
     private val _events = Channel<SearchEvent>(Channel.BUFFERED)
@@ -28,7 +33,7 @@ class FindSubtitlesViewModel(private val repo: SubtitleRepository) : ViewModel()
     private var searchJob: Job? = null
     private var subsJob: Job? = null
 
-    val configured: Boolean get() = SubdlClient.isConfigured && TmdbClient.isConfigured
+    val configured: Boolean get() = subtitles.isConfigured && titles.isConfigured
 
     fun setQuery(q: String) = _state.update { it.copy(query = q) }
     fun setSeason(v: String) = _state.update { it.copy(season = v.filter(Char::isDigit).take(3)) }
@@ -42,7 +47,7 @@ class FindSubtitlesViewModel(private val repo: SubtitleRepository) : ViewModel()
         searchJob = viewModelScope.launch {
             _state.update { it.copy(searching = true, titleError = null, subsError = null, selected = null, subs = null, loadingSubs = false) }
             try {
-                val results = TmdbClient.searchTitles(q)
+                val results = titles.searchTitles(q)
                 _state.update { it.copy(results = results, searched = true, searching = false) }
             } catch (e: CancellationException) {
                 throw e
@@ -78,7 +83,7 @@ class FindSubtitlesViewModel(private val repo: SubtitleRepository) : ViewModel()
         subsJob = viewModelScope.launch {
             _state.update { it.copy(loadingSubs = true, subsError = null, subs = null) }
             try {
-                val subs = SubdlClient.search(match.id, match.mediaType, s.season.toIntOrNull(), s.episode.toIntOrNull(), s.language)
+                val subs = subtitles.search(match.id, match.mediaType, s.season.toIntOrNull(), s.episode.toIntOrNull(), s.language)
                 _state.update { it.copy(loadingSubs = false, subs = subs) }
             } catch (e: CancellationException) {
                 throw e
@@ -95,7 +100,7 @@ class FindSubtitlesViewModel(private val repo: SubtitleRepository) : ViewModel()
         viewModelScope.launch {
             _state.update { it.copy(downloading = sub.key) }
             try {
-                val files = SubdlClient.download(sub)
+                val files = subtitles.download(sub)
                 val season = s.season.toIntOrNull()
                 val episode = s.episode.toIntOrNull()
                 val pick = SubdlClient.pickEntry(files, season.takeIf { match.mediaType == "tv" }, episode.takeIf { match.mediaType == "tv" })
@@ -118,6 +123,6 @@ class FindSubtitlesViewModel(private val repo: SubtitleRepository) : ViewModel()
 
     class Factory(private val repo: SubtitleRepository) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
-        override fun <T : ViewModel> create(modelClass: Class<T>): T = FindSubtitlesViewModel(repo) as T
+        override fun <T : ViewModel> create(modelClass: Class<T>): T = FindSubtitlesViewModel(repo, com.cinemasub.app.data.TmdbClient, SubdlClient) as T
     }
 }
