@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Texte der Bibliothek (ui/home). Präfix home_. -->
+<resources>
+    <!-- Leiste oben -->
+    <string name="home_title" translatable="false">CINEMASUB</string>
+    <string name="home_search_open">Suchen</string>
+    <string name="home_search_close">Suche schließen</string>
+    <string name="home_search_clear">Suchtext löschen</string>
+    <string name="home_search_placeholder">Titel suchen …</string>
+    <string name="home_add_file">Datei hinzufügen</string>
+    <string name="home_settings">Einstellungen</string>
+    <string name="home_sort">Sortieren</string>
+
+    <!-- Hauptaktion -->
+    <string name="home_find">Untertitel finden</string>
+
+    <!-- Zustände -->
+    <string name="home_loading">Bibliothek wird geladen</string>
+    <string name="home_busy">Wird bearbeitet</string>
+    <string name="home_empty_title">Noch keine Untertitel</string>
+    <string name="home_empty_text">Suche einen Film oder füge eine .srt-Datei hinzu.</string>
+    <string name="home_no_results_title">Keine Treffer</string>
+    <string name="home_no_results_text">Passe Suche oder Filter an.</string>
+    <string name="home_clear_filters">Filter zurücksetzen</string>
+    <string name="home_count_all">%1$d Titel</string>
+    <string name="home_count_filtered">%1$d von %2$d Titeln</string>
+
+    <!-- Filter und Sortierung -->
+    <string name="home_filter_all">Alle</string>
+    <string name="home_filter_movies">Filme</string>
+    <string name="home_filter_series">Serien</string>
+    <string name="home_filter_started">Angefangen</string>
+    <string name="home_filter_new">Neu</string>
+    <string name="home_sort_recent">Zuletzt genutzt</string>
+    <string name="home_sort_title">Titel A–Z</string>
+    <string name="home_sort_year">Erscheinungsjahr</string>
+    <string name="home_sort_added">Hinzugefügt</string>
+
+    <!-- Karten -->
+    <string name="home_resume_overline">WEITERLESEN</string>
+    <string name="home_resume_position">Bei %1$s</string>
+    <string name="home_progress_at">Zuletzt bei %1$s</string>
+    <string name="home_progress_none">Noch nicht gestartet</string>
+    <string name="home_progress_sync">" · Sync %1$s"</string>
+    <string name="home_tag_movie">FILM</string>
+    <string name="home_tag_series">SERIE</string>
+    <string name="home_tag_episodes">%1$d FOLGEN</string>
+    <string name="home_season_one">Staffel %1$d</string>
+    <string name="home_season_range">Staffel %1$d–%2$d</string>
+    <string name="home_group_last">Zuletzt: %1$s · %2$s</string>
+    <string name="home_episode_fallback">Folge</string>
+
+    <!-- TalkBack: Aktionen und Zustände der Karten -->
+    <string name="home_action_open">Öffnen</string>
+    <string name="home_action_resume">Weiterlesen</string>
+    <string name="home_action_expand">Aufklappen</string>
+    <string name="home_action_collapse">Zuklappen</string>
+    <string name="home_state_expanded">Aufgeklappt</string>
+    <string name="home_state_collapsed">Zugeklappt</string>
+    <string name="home_actions_show">Aktionen anzeigen</string>
+    <string name="home_actions_for">Aktionen für „%1$s“</string>
+
+    <!-- Kontextmenü -->
+    <string name="home_menu_play_video">Mit Video abspielen</string>
+    <string name="home_menu_refresh_poster">Poster neu suchen</string>
+    <string name="home_menu_search_title">Titel manuell suchen…</string>
+    <string name="home_menu_reset">Zurücksetzen (Position, Sync, Tempo)</string>
+    <string name="home_menu_remove">Aus Liste entfernen</string>
+    <string name="home_menu_reset_all">Alle Folgen zurücksetzen</string>
+    <string name="home_menu_remove_all">Alle Folgen entfernen</string>
+
+    <!-- Dialog „Titel manuell suchen“ -->
+    <string name="home_poster_dialog_title">Film oder Serie suchen</string>
+    <string name="home_poster_dialog_label">Titel</string>
+    <string name="home_poster_dialog_search">Suchen</string>
+    <string name="home_cancel">Abbrechen</string>
+
+    <!-- Meldungen (Snackbar) -->
+    <string name="home_undo">Rückgängig</string>
+    <string name="home_msg_added">„%1$s“ hinzugefügt</string>
+    <string name="home_msg_duplicate">„%1$s“ ist schon in der Liste</string>
+    <string name="home_msg_import_empty">Keine Untertitel in der Datei gefunden.</string>
+    <string name="home_msg_import_failed">Die Datei konnte nicht gelesen werden.</string>
+    <string name="home_msg_no_match">Kein Treffer – die bisherige Zuordnung bleibt.</string>
+    <string name="home_msg_no_match_query">Kein Treffer für „%1$s“ – die bisherige Zuordnung bleibt.</string>
+    <string name="home_msg_offline">TMDB ist gerade nicht erreichbar.</string>
+    <string name="home_msg_removed">„%1$s“ entfernt</string>
+    <string name="home_msg_removed_episodes">%1$s (%2$d Folgen) entfernt</string>
+    <string name="home_msg_reset">„%1$s“ zurückgesetzt</string>
+    <string name="home_msg_reset_episodes">%1$s (%2$d Folgen) zurückgesetzt</string>
+</resources>
