@@ -91,7 +91,7 @@ private fun PlayerContent(vm: PlayerViewModel, onExit: () -> Unit) {
         Column(Modifier.fillMaxSize().background(Color.Black).padding(32.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
             Text(error!!, textAlign = TextAlign.Center)
             Spacer(Modifier.height(16.dp))
-            Button(onClick = onExit) { Text("Zurück") }
+            Button(shape = MaterialTheme.shapes.small, onClick = onExit) { Text("Zurück") }
         }
         return
     }
@@ -695,11 +695,11 @@ private fun TimerDialog(onStart: (Int) -> Unit, onDismiss: () -> Unit) {
             }
         },
         confirmButton = {
-            TextButton(onClick = { custom.toIntOrNull()?.takeIf { it > 0 }?.let(onStart) }, enabled = custom.toIntOrNull()?.let { it > 0 } == true) {
+            TextButton(shape = MaterialTheme.shapes.small, onClick = { custom.toIntOrNull()?.takeIf { it > 0 }?.let(onStart) }, enabled = custom.toIntOrNull()?.let { it > 0 } == true) {
                 Text("Starten")
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Abbrechen") } },
+        dismissButton = { TextButton(shape = MaterialTheme.shapes.small, onClick = onDismiss) { Text("Abbrechen") } },
     )
 }
 

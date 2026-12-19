@@ -141,11 +141,12 @@ fun SettingsScreen(vm: SettingsViewModel, onBack: () -> Unit) {
                 Hint("Speichert alle Titel mit Position, Sync und Einstellungen samt Untertiteldateien in einer ZIP-Datei – etwa für einen Handywechsel.")
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Button(
+                        shape = MaterialTheme.shapes.small,
                         onClick = { exportLauncher.launch("cinemasub-sicherung-${SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())}.zip") },
                         enabled = !busy, modifier = Modifier.weight(1f),
                         colors = ButtonDefaults.buttonColors(containerColor = AppTheme.Accent, contentColor = AppTheme.DarkBg),
                     ) { Text("Sichern") }
-                    OutlinedButton(onClick = { confirmImport = true }, enabled = !busy, modifier = Modifier.weight(1f)) { Text("Wiederherstellen") }
+                    OutlinedButton(shape = MaterialTheme.shapes.small, onClick = { confirmImport = true }, enabled = !busy, modifier = Modifier.weight(1f)) { Text("Wiederherstellen") }
                 }
                 if (busy) LinearProgressIndicator(Modifier.fillMaxWidth(), color = AppTheme.Accent)
             }
@@ -156,7 +157,7 @@ fun SettingsScreen(vm: SettingsViewModel, onBack: () -> Unit) {
                     Label("${st.files} heruntergeladene Datei(en) · ${formatBytes(st.bytes)}")
                     if (st.orphanFiles > 0) {
                         Hint("${st.orphanFiles} davon gehören zu keinem Titel mehr (${formatBytes(st.orphanBytes)}).")
-                        OutlinedButton(onClick = vm::cleanup) { Text("Aufräumen") }
+                        OutlinedButton(shape = MaterialTheme.shapes.small, onClick = vm::cleanup) { Text("Aufräumen") }
                     } else Hint("Nichts aufzuräumen.")
                 }
             }
@@ -182,8 +183,8 @@ fun SettingsScreen(vm: SettingsViewModel, onBack: () -> Unit) {
                     fontFamily = AppTheme.Body, color = AppTheme.TextSecondary,
                 )
             },
-            confirmButton = { TextButton(onClick = { confirmImport = false; importLauncher.launch(arrayOf("application/zip", "application/octet-stream", "*/*")) }) { Text("Datei wählen") } },
-            dismissButton = { TextButton(onClick = { confirmImport = false }) { Text("Abbrechen") } },
+            confirmButton = { TextButton(shape = MaterialTheme.shapes.small, onClick = { confirmImport = false; importLauncher.launch(arrayOf("application/zip", "application/octet-stream", "*/*")) }) { Text("Datei wählen") } },
+            dismissButton = { TextButton(shape = MaterialTheme.shapes.small, onClick = { confirmImport = false }) { Text("Abbrechen") } },
         )
     }
     notice?.let { n ->
@@ -192,7 +193,7 @@ fun SettingsScreen(vm: SettingsViewModel, onBack: () -> Unit) {
             containerColor = AppTheme.DarkSurface,
             title = { Text(n.title, fontFamily = AppTheme.Display, fontSize = 24.sp, color = AppTheme.TextPrimary) },
             text = { Text(n.text, fontFamily = AppTheme.Body, color = AppTheme.TextSecondary) },
-            confirmButton = { TextButton(onClick = vm::noticeShown) { Text("OK") } },
+            confirmButton = { TextButton(shape = MaterialTheme.shapes.small, onClick = vm::noticeShown) { Text("OK") } },
         )
     }
 }

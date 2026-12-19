@@ -192,7 +192,7 @@ fun HomeScreen(vm: HomeViewModel, onOpen: (String) -> Unit, onFind: () -> Unit, 
                         Text("Keine Treffer", fontFamily = AppTheme.Display, fontSize = 28.sp, color = AppTheme.TextPrimary)
                         Spacer(Modifier.height(6.dp))
                         Text("Passe Suche oder Filter an.", fontFamily = AppTheme.Body, color = AppTheme.TextSecondary)
-                        if (filtering) TextButton(onClick = { vm.clearFilters() }) { Text("Filter zurücksetzen") }
+                        if (filtering) TextButton(shape = MaterialTheme.shapes.small, onClick = { vm.clearFilters() }) { Text("Filter zurücksetzen") }
                     }
                 }
                 // Zuletzt gelesener Titel (unabhängig von der Sortierung); sichtbar, solange er zu Suche und Filter passt
@@ -269,9 +269,9 @@ fun HomeScreen(vm: HomeViewModel, onOpen: (String) -> Unit, onFind: () -> Unit, 
             title = { Text("Film oder Serie suchen", fontFamily = AppTheme.Display, fontSize = 24.sp, color = AppTheme.TextPrimary) },
             text = { OutlinedTextField(query, { query = it }, singleLine = true) },
             confirmButton = {
-                TextButton(onClick = { vm.refreshPoster(f, query); posterQueryFor = null }) { Text("Suchen") }
+                TextButton(shape = MaterialTheme.shapes.small, onClick = { vm.refreshPoster(f, query); posterQueryFor = null }) { Text("Suchen") }
             },
-            dismissButton = { TextButton(onClick = { posterQueryFor = null }) { Text("Abbrechen") } },
+            dismissButton = { TextButton(shape = MaterialTheme.shapes.small, onClick = { posterQueryFor = null }) { Text("Abbrechen") } },
         )
     }
 }

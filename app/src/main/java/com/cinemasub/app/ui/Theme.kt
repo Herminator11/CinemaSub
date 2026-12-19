@@ -11,6 +11,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import com.cinemasub.app.R
 import com.cinemasub.app.ui.theme.CinemaColorScheme
+import com.cinemasub.app.ui.theme.CinemaShapes
 import com.cinemasub.app.ui.theme.CinemaTypography
 
 // ─────────────────────────────────────────────────────────────
@@ -77,7 +78,7 @@ fun Modifier.cinemaBackground(): Modifier = background(
 
 @Composable
 fun CinemaTheme(content: @Composable () -> Unit) =
-    MaterialTheme(colorScheme = CinemaColorScheme, typography = CinemaTypography, content = content)
+    MaterialTheme(colorScheme = CinemaColorScheme, typography = CinemaTypography, shapes = CinemaShapes, content = content)
 
 fun formatClock(ms: Long): String {
     val s = (ms.coerceAtLeast(0)) / 1000

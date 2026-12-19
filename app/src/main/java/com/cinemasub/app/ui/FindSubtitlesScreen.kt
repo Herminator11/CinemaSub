@@ -110,6 +110,7 @@ fun FindSubtitlesScreen(vm: FindSubtitlesViewModel, onBack: () -> Unit, onOpen: 
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             )
                             Button(
+                                shape = MaterialTheme.shapes.small,
                                 onClick = vm::loadSubs,
                                 colors = ButtonDefaults.buttonColors(containerColor = AppTheme.Accent, contentColor = AppTheme.DarkBg),
                             ) { Text("Suchen") }
