@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_title">EINSTELLUNGEN</string>
+    <string name="settings_back">Zurück</string>
+
+    <!-- Abschnitte -->
+    <string name="settings_section_new_titles">NEUE TITEL</string>
+    <string name="settings_section_appearance">UNTERTITEL-AUSSEHEN</string>
+    <string name="settings_section_controls">BEDIENUNG IM KINO</string>
+    <string name="settings_section_search">UNTERTITEL-SUCHE</string>
+    <string name="settings_section_series">SERIEN</string>
+    <string name="settings_section_backup">SICHERUNG</string>
+    <string name="settings_section_storage">SPEICHER</string>
+    <string name="settings_section_about">ÜBER</string>
+
+    <!-- Neue Titel -->
+    <string name="settings_font_size">Schriftgröße  %1$d</string>
+    <string name="settings_font_size_state">%1$d</string>
+    <string name="settings_brightness">Kino-Helligkeit  %1$d %%</string>
+    <string name="settings_brightness_state">%1$d Prozent</string>
+    <string name="settings_keep_screen_on">Bildschirm bleibt an</string>
+    <string name="settings_new_titles_hint">Gilt für neu hinzugefügte Titel. Bereits vorhandene behalten ihre eigenen Werte.</string>
+
+    <!-- Untertitel-Aussehen -->
+    <string name="settings_preview_text">Ich habe das schon einmal gesehen.\nDu auch?</string>
+    <string name="settings_font">Schriftart</string>
+    <string name="settings_color">Farbe</string>
+    <string name="settings_weight">Stärke</string>
+    <string name="settings_outline">Rand</string>
+    <string name="settings_position">Position</string>
+    <string name="settings_appearance_hint">Tipp: „Gedimmt“ blendet im dunklen Saal weniger. Die Schriftgröße stellst du pro Titel im Sync-Panel ein.</string>
+
+    <!-- Bedienung -->
+    <string name="settings_skip">Sprungwert (Doppeltippen, Tasten, Wischen)</string>
+    <string name="settings_skip_option">%1$d s</string>
+    <string name="settings_boost">Tempo beim Gedrückthalten</string>
+    <string name="settings_swipe">Wisch-Empfindlichkeit</string>
+    <string name="settings_swipe_hint">Je höher die Empfindlichkeit, desto kürzer muss der Wisch zum Spulen sein.</string>
+
+    <!-- Suche und Serien -->
+    <string name="settings_search_language">Standardsprache</string>
+    <string name="settings_episode_language">Sprache der Folgentitel</string>
+    <string name="settings_episode_hint">Folgentitel kommen von TMDB. Fehlt eine deutsche Übersetzung, steht der englische Titel da. Ein Wechsel lädt alle Titel neu.</string>
+
+    <!-- Sicherung -->
+    <string name="settings_backup_hint">Speichert alle Titel mit Position, Sync und Einstellungen samt Untertiteldateien in einer ZIP-Datei – etwa für einen Handywechsel.</string>
+    <string name="settings_backup_file_name">cinemasub-sicherung-%1$s.zip</string>
+    <string name="settings_backup">Sichern</string>
+    <string name="settings_restore">Wiederherstellen</string>
+    <string name="settings_backup_running">Sicherung läuft</string>
+    <string name="settings_restore_title">Sicherung wiederherstellen?</string>
+    <string name="settings_restore_text">Neue Titel werden hinzugefügt. Vorhandene werden nur überschrieben, wenn die Sicherung sie später genutzt hat. Auch die Einstellungen werden aus der Sicherung übernommen.</string>
+    <string name="settings_restore_pick">Datei wählen</string>
+    <string name="settings_cancel">Abbrechen</string>
+    <string name="settings_ok">OK</string>
+
+    <!-- Meldungen nach Sichern, Wiederherstellen, Aufräumen -->
+    <string name="settings_notice_backup_done_title">Sicherung erstellt</string>
+    <string name="settings_notice_backup_done_text">%1$d Titel samt Untertiteldateien und Einstellungen gesichert.</string>
+    <string name="settings_notice_backup_failed_title">Sicherung fehlgeschlagen</string>
+    <string name="settings_notice_backup_failed_text">Die Sicherung konnte nicht gespeichert werden. Prüfe den freien Speicher und den Zielordner und versuche es noch einmal.</string>
+    <string name="settings_notice_restore_done_title">Wiederhergestellt</string>
+    <string name="settings_notice_restore_done_text">%1$d hinzugefügt, %2$d aktualisiert, %3$d unverändert.\nEinstellungen aus der Sicherung wurden übernommen.</string>
+    <string name="settings_notice_restore_done_missing">%1$d hinzugefügt, %2$d aktualisiert, %3$d unverändert.\n%4$d Titel ohne Untertiteldatei (waren bei der Sicherung nicht lesbar).\nEinstellungen aus der Sicherung wurden übernommen.</string>
+    <string name="settings_notice_restore_failed_title">Wiederherstellen fehlgeschlagen</string>
+    <string name="settings_notice_restore_failed_text">Die Datei konnte nicht gelesen werden. Wähle eine ZIP-Sicherung, die CinemaSub erstellt hat.</string>
+    <string name="settings_notice_restore_failed_reason">%1$s</string>
+    <string name="settings_notice_cleanup_title">Aufgeräumt</string>
+    <string name="settings_notice_cleanup_none">Es gab nichts zu löschen.</string>
+    <string name="settings_notice_cleanup_done">%1$d nicht mehr verwendete Datei(en) gelöscht.</string>
+
+    <!-- Speicher -->
+    <string name="settings_storage_calculating">Wird berechnet …</string>
+    <string name="settings_storage_summary">%1$d heruntergeladene Datei(en) · %2$s</string>
+    <string name="settings_storage_orphans">%1$d davon gehören zu keinem Titel mehr (%2$s).</string>
+    <string name="settings_storage_clean">Aufräumen</string>
+    <string name="settings_storage_nothing">Nichts aufzuräumen.</string>
+    <string name="settings_size_bytes">%1$d B</string>
+    <string name="settings_size_kb">%1$d KB</string>
+    <string name="settings_size_mb">%1$s MB</string>
+
+    <!-- Über -->
+    <string name="settings_about_version">CinemaSub %1$s</string>
+    <string name="settings_about_nextplayer">Der Videoplayer basiert auf NextPlayer (GPL-3.0). Der Quellcode von NextPlayer steht unter github.com/anilbeesetti/nextplayer.</string>
+    <string name="settings_about_tmdb">Titeldaten und Poster: TMDB. Dieses Produkt nutzt die TMDB-API, wird aber von TMDB weder unterstützt noch zertifiziert.</string>
+    <string name="settings_about_subdl">Untertitel: SubDL.</string>
+</resources>

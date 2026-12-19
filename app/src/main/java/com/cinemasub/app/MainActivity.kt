@@ -26,8 +26,8 @@ import com.cinemasub.app.ui.HomeViewModel
 import com.cinemasub.app.ui.Pip
 import com.cinemasub.app.ui.PlayerScreen
 import com.cinemasub.app.ui.PlayerViewModel
-import com.cinemasub.app.ui.SettingsScreen
-import com.cinemasub.app.ui.SettingsViewModel
+import com.cinemasub.app.ui.settings.SettingsScreen
+import com.cinemasub.app.ui.settings.SettingsViewModel
 
 class MainActivity : ComponentActivity() {
     private val pipReceiver = object : BroadcastReceiver() {
