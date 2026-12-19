@@ -8,6 +8,7 @@ import android.view.WindowManager
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -60,8 +61,10 @@ internal fun KeepScreenOnEffect(window: Window?, keepOn: Boolean) {
 @Composable
 internal fun RestoreOrientationEffect(activity: Activity?) {
     if (activity == null) return
+    // Saveable: Nach einem Prozess-Tod stellt Android das gewählte Querformat schon wieder her; ohne den
+    // gesicherten Wert hielte der Player das für die Einstellung von vorher und die Bibliothek bliebe quer.
+    val before = rememberSaveable { activity.requestedOrientation }
     DisposableEffect(activity) {
-        val before = activity.requestedOrientation
         onDispose { if (!activity.isChangingConfigurations) activity.requestedOrientation = before }
     }
 }
