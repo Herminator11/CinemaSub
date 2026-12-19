@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Laden und Fehler -->
+    <string name="player_loading">Lädt</string>
+    <string name="player_error_not_found">Datei nicht gefunden</string>
+    <string name="player_error_unreadable">Datei kann nicht gelesen werden – wurde sie verschoben oder gelöscht?</string>
+    <string name="player_back">Zurück</string>
+
+    <!-- Untertitelebene -->
+    <string name="player_countdown_label">FILM BEGINNT IN</string>
+    <string name="player_start_hint">Tippe auf Start, sobald der Film beginnt.</string>
+    <string name="player_cue_info">Untertitel #%1$d · %2$s</string>
+    <string name="player_paused">Pausiert</string>
+
+    <!-- Steuerung -->
+    <string name="player_play">Start</string>
+    <string name="player_pause">Pause</string>
+    <string name="player_skip_back">%1$d Sekunden zurück</string>
+    <string name="player_skip_forward">%1$d Sekunden vor</string>
+    <string name="player_seek_label">Filmposition</string>
+    <string name="player_timer">Timer</string>
+    <string name="player_timer_off">Timer aus</string>
+    <string name="player_speed_label">Wiedergabegeschwindigkeit</string>
+    <string name="player_sync">Sync</string>
+    <string name="player_rotate">Drehen</string>
+    <string name="player_lock">Sperren</string>
+
+    <!-- Gesten-Alternativen für TalkBack (E5) -->
+    <string name="player_gesture_area">Untertitelfläche</string>
+    <string name="player_controls_show">Steuerung einblenden</string>
+    <string name="player_controls_hide">Steuerung ausblenden</string>
+    <string name="player_boost_on">Tempo %1$s einschalten</string>
+    <string name="player_boost_off">Tempo %1$s ausschalten</string>
+    <string name="player_brighter">Heller</string>
+    <string name="player_darker">Dunkler</string>
+
+    <!-- Panel von unten -->
+    <string name="player_tab_speed">Tempo</string>
+    <string name="player_tab_sync">Sync</string>
+    <string name="player_sheet_close">Schließen</string>
+    <string name="player_sync_hint">Verschiebt die Untertitel gegenüber der Filmzeit. Positiv = Untertitel erscheinen früher.</string>
+    <string name="player_offset_label">Sync-Offset</string>
+    <string name="player_offset_reset">Offset zurücksetzen</string>
+    <string name="player_step_minus_5s">−5 s</string>
+    <string name="player_step_minus_1s">−1 s</string>
+    <string name="player_step_minus_01s">−0,1</string>
+    <string name="player_step_plus_01s">+0,1</string>
+    <string name="player_step_plus_1s">+1 s</string>
+    <string name="player_step_plus_5s">+5 s</string>
+    <string name="player_font_size">Schriftgröße  %1$d</string>
+    <string name="player_font_smaller">A−</string>
+    <string name="player_font_smaller_description">Schrift kleiner</string>
+    <string name="player_font_larger">A+</string>
+    <string name="player_font_larger_description">Schrift größer</string>
+    <string name="player_brightness">Kino-Helligkeit  %1$d %%</string>
+    <string name="player_brightness_label">Kino-Helligkeit</string>
+    <string name="player_brightness_value">%1$d %%</string>
+    <string name="player_keep_screen_on">Bildschirm bleibt an</string>
+
+    <!-- Sperre -->
+    <string name="player_locked_hint">Gesperrt – Schloss 1 s gedrückt halten</string>
+    <string name="player_unlock_description">Entsperren, 1 Sekunde halten</string>
+    <string name="player_unlock_action">Entsperren</string>
+
+    <!-- Timer -->
+    <string name="player_timer_title">FILM BEGINNT IN …</string>
+    <string name="player_timer_text">Die Uhr startet automatisch – ideal für die Werbung vor dem Film.</string>
+    <string name="player_timer_minutes">%1$d min</string>
+    <string name="player_timer_custom">Eigene Minuten</string>
+    <string name="player_timer_start">Starten</string>
+    <string name="player_cancel">Abbrechen</string>
+</resources>

@@ -1,46 +1,107 @@
 package com.cinemasub.app.ui.player
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.waitForUpOrCancellation
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.ScreenRotation
-import androidx.compose.material.icons.rounded.Speed
-import androidx.compose.material.icons.rounded.Timer
-import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.cinemasub.app.R
 import com.cinemasub.app.ui.formatClock
-import com.cinemasub.app.ui.formatSpeed
 import com.cinemasub.app.ui.theme.CinemaType
 import com.cinemasub.app.ui.theme.PlayerColors
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
+
+/** Eingaben der eingeblendeten Steuerung. */
+internal class ControlsCallbacks(
+    val onBack: () -> Unit,
+    val onTogglePlay: () -> Unit,
+    val onSkip: (direction: Int) -> Unit,
+    val onSeekTo: (Long) -> Unit,
+    val onTimer: () -> Unit,
+    val onSpeed: () -> Unit,
+    val onSync: () -> Unit,
+    val onRotate: () -> Unit,
+    val onLock: () -> Unit,
+)
+
+/**
+ * Steuerung als Overlay über der Untertitelebene: Verlauf oben mit Titel, Verlauf unten mit Zeitstrahl,
+ * Start/Pause, Sprüngen und Chips. Im Querformat ([compact]) stehen Chips und Sprünge in einer Zeile.
+ */
+@Composable
+internal fun ControlsOverlay(
+    state: PlayerUiState,
+    filmMs: () -> Long,
+    compact: Boolean,
+    callbacks: ControlsCallbacks,
+    modifier: Modifier = Modifier,
+) {
+    Box(modifier.fillMaxSize()) {
+        Box(
+            Modifier.align(Alignment.TopCenter).fillMaxWidth().height(PlayerLayout.topScrim)
+                .background(Brush.verticalGradient(listOf(PlayerColors.scrimTop, Color.Transparent))),
+        )
+        Box(
+            Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(PlayerLayout.bottomScrim(compact))
+                .background(Brush.verticalGradient(listOf(Color.Transparent, PlayerColors.scrimStrong))),
+        )
+        TopBar(state.title, callbacks.onBack, Modifier.align(Alignment.TopCenter))
+        Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 16.dp, vertical = if (compact) 4.dp else 8.dp)) {
+            SeekBar(filmMs, state.lengthMs, callbacks.onSeekTo)
+            if (compact) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
+                        TimerChip(state.countdownActive, callbacks.onTimer)
+                        SpeedChip(state.speed, callbacks.onSpeed)
+                        SyncChip(state.offsetMs, callbacks.onSync)
+                    }
+                    Transport(state, callbacks, Modifier.padding(horizontal = 24.dp))
+                    Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        RotateChip(callbacks.onRotate)
+                        LockChip(callbacks.onLock)
+                    }
+                }
+            } else {
+                Transport(state, callbacks, Modifier.fillMaxWidth().padding(vertical = 4.dp))
+                ChipRow(state, callbacks)
+            }
+        }
+    }
+}
 
 @Composable
-internal fun TopBar(title: String, onBack: () -> Unit, modifier: Modifier = Modifier) {
-    Row(modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-        RoundIconButton(Icons.AutoMirrored.Rounded.ArrowBack, "Zurück", onBack)
+private fun TopBar(title: String, onBack: () -> Unit, modifier: Modifier = Modifier) {
+    Row(modifier.fillMaxWidth().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
+        IconButton(onClick = onBack) {
+            Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.player_back), Modifier.size(26.dp))
+        }
         Text(
             title, Modifier.weight(1f).padding(horizontal = 8.dp),
             style = CinemaType.bodyXLarge, fontWeight = FontWeight.SemiBold, color = PlayerColors.onScrim,
@@ -49,92 +110,57 @@ internal fun TopBar(title: String, onBack: () -> Unit, modifier: Modifier = Modi
     }
 }
 
+/** Zeitstrahl mit Beschriftung „Filmposition" und der Zeit als Zustand statt Prozent (P-A6); liest die Filmzeit selbst (P-E5). */
+@Composable
+private fun SeekBar(filmMs: () -> Long, lengthMs: Long, onSeekTo: (Long) -> Unit) {
+    val now = filmMs()
+    val label = stringResource(R.string.player_seek_label)
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(formatClock(now), style = CinemaType.monoClock, color = PlayerColors.onScrim)
+        Slider(
+            value = (now.toFloat() / lengthMs).coerceIn(0f, 1f),
+            onValueChange = { onSeekTo((it * lengthMs).toLong()) },
+            modifier = Modifier.weight(1f).padding(horizontal = 8.dp).semantics {
+                contentDescription = label
+                stateDescription = formatClock(now)
+            },
+        )
+        Text(formatClock(lengthMs), style = CinemaType.monoClock, color = PlayerColors.onScrimSoft)
+    }
+}
+
+/** Sprung zurück, Start/Pause, Sprung vor. Start/Pause ist die Hauptaktion in Akzentfarbe statt weißem Kreis (P-M4, P-N4). */
+@Composable
+private fun Transport(state: PlayerUiState, callbacks: ControlsCallbacks, modifier: Modifier = Modifier) {
+    val seconds = state.settings.skipSeconds
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(28.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
+        HoldRepeatIconButton(onStep = { callbacks.onSkip(-1) }, Modifier.size(PlayerLayout.skipButton)) {
+            Icon(skipIcon(true, seconds), stringResource(R.string.player_skip_back, seconds), Modifier.size(30.dp))
+        }
+        FilledIconButton(onClick = callbacks.onTogglePlay, modifier = Modifier.size(PlayerLayout.playButton)) {
+            Icon(
+                if (state.running) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                stringResource(if (state.running) R.string.player_pause else R.string.player_play),
+                Modifier.size(40.dp),
+            )
+        }
+        HoldRepeatIconButton(onStep = { callbacks.onSkip(1) }, Modifier.size(PlayerLayout.skipButton)) {
+            Icon(skipIcon(false, seconds), stringResource(R.string.player_skip_forward, seconds), Modifier.size(30.dp))
+        }
+    }
+}
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun BottomControls(
-    vm: PlayerViewModel, running: Boolean, filmMs: Long, speed: Float,
-    countdownActive: Boolean, skipSeconds: Int, onTimer: () -> Unit,
-    onTouch: () -> Unit, onSpeed: () -> Unit, onSync: () -> Unit, onRotate: () -> Unit, onLock: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Column(modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(formatClock(filmMs), style = CinemaType.monoClock, color = PlayerColors.onScrim)
-            Slider(
-                value = (filmMs.toFloat() / vm.lengthMs).coerceIn(0f, 1f),
-                onValueChange = { vm.seekTo((it * vm.lengthMs).toLong()); onTouch() },
-                modifier = Modifier.weight(1f).padding(horizontal = 8.dp),
-                colors = SliderDefaults.colors(thumbColor = PlayerColors.onScrim, activeTrackColor = PlayerColors.onScrim, inactiveTrackColor = PlayerColors.controlFillStrong),
-            )
-            Text(formatClock(vm.lengthMs), style = CinemaType.monoClock, color = PlayerColors.onScrimSoft)
-        }
-        Row(
-            Modifier.fillMaxWidth().padding(vertical = 4.dp),
-            horizontalArrangement = Arrangement.spacedBy(28.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically,
-        ) {
-            RepeatIconButton(skipIcon(true, skipSeconds), "$skipSeconds Sekunden zurück", { vm.seekBy(-skipSeconds * 1000L); onTouch() })
-            Box(
-                Modifier.size(68.dp).clip(CircleShape).background(PlayerColors.onScrim).clickable { vm.togglePlay(); onTouch() },
-                contentAlignment = Alignment.Center,
-            ) { Icon(if (running) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, if (running) "Pause" else "Start", tint = PlayerColors.screen, modifier = Modifier.size(40.dp)) }
-            RepeatIconButton(skipIcon(false, skipSeconds), "$skipSeconds Sekunden vor", { vm.seekBy(skipSeconds * 1000L); onTouch() })
-        }
-        FlowRow(
-            Modifier.fillMaxWidth().padding(top = 4.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            LabeledChip(Icons.Rounded.Timer, if (countdownActive) "Timer aus" else "Timer", onTimer)
-            LabeledChip(Icons.Rounded.Speed, formatSpeed(speed), onSpeed)
-            LabeledChip(Icons.Rounded.Tune, "Sync", onSync)
-            LabeledChip(Icons.Rounded.ScreenRotation, "Drehen", onRotate)
-            LabeledChip(Icons.Rounded.Lock, "Sperren", onLock)
-        }
-    }
-}
-
-@Composable
-private fun RoundIconButton(icon: ImageVector, description: String, onClick: () -> Unit) {
-    Box(Modifier.size(48.dp).clip(CircleShape).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
-        Icon(icon, description, tint = PlayerColors.onScrim, modifier = Modifier.size(26.dp))
-    }
-}
-
-/** Rundes Symbol, das bei gedrückt halten wiederholt auslöst. */
-@Composable
-private fun RepeatIconButton(icon: ImageVector, description: String, onAction: () -> Unit) {
-    val scope = rememberCoroutineScope()
-    val action by rememberUpdatedState(onAction)
-    var pressed by remember { mutableStateOf(false) }
-    Box(
-        Modifier.size(52.dp).clip(CircleShape).background(if (pressed) PlayerColors.controlFillStrong else PlayerColors.controlFill)
-            .pointerInput(Unit) {
-                awaitEachGesture {
-                    awaitFirstDown().consume()
-                    pressed = true
-                    action()
-                    val job = scope.launch {
-                        delay(400)
-                        var n = 0
-                        while (true) { action(); n++; delay(if (n < 8) 120 else 60) }
-                    }
-                    waitForUpOrCancellation()
-                    job.cancel()
-                    pressed = false
-                }
-            },
-        contentAlignment = Alignment.Center,
-    ) { Icon(icon, description, tint = PlayerColors.onScrim, modifier = Modifier.size(30.dp)) }
-}
-
-@Composable
-private fun LabeledChip(icon: ImageVector, label: String, onClick: () -> Unit) {
-    Row(
-        Modifier.clip(MaterialTheme.shapes.large).background(PlayerColors.controlFill).clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
+private fun ChipRow(state: PlayerUiState, callbacks: ControlsCallbacks) {
+    FlowRow(
+        Modifier.fillMaxWidth().padding(top = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
     ) {
-        Icon(icon, null, tint = PlayerColors.onScrim, modifier = Modifier.size(18.dp))
-        Text(label, style = CinemaType.caption, fontWeight = FontWeight.Medium, color = PlayerColors.onScrim, maxLines = 1)
+        TimerChip(state.countdownActive, callbacks.onTimer)
+        SpeedChip(state.speed, callbacks.onSpeed)
+        SyncChip(state.offsetMs, callbacks.onSync)
+        RotateChip(callbacks.onRotate)
+        LockChip(callbacks.onLock)
     }
 }

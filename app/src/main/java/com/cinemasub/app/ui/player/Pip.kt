@@ -53,7 +53,7 @@ object Pip {
     private fun params(activity: Activity, running: Boolean): PictureInPictureParams {
         val intent = Intent(ACTION_TOGGLE).setPackage(activity.packageName)
         val pending = PendingIntent.getBroadcast(activity, 0, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-        val label = if (running) "Pause" else "Start"
+        val label = activity.getString(if (running) R.string.player_pause else R.string.player_play)
         val icon = Icon.createWithResource(activity, if (running) R.drawable.ic_pip_pause else R.drawable.ic_pip_play)
         return PictureInPictureParams.Builder()
             .setAspectRatio(Rational(16, 9))
