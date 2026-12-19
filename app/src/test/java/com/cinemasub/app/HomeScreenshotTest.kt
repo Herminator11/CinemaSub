@@ -1,5 +1,7 @@
 package com.cinemasub.app
 
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.performClick
@@ -38,6 +40,8 @@ class HomeScreenshotTest(device: String, qualifiers: String) : ScreenshotHarness
     fun homeList() {
         showHomeWithList()
         capture("home-liste")
+        // TalkBack: Der FAB braucht eine Beschriftung, Material blendet seinen Text aus (Gerätetest 20.12.)
+        rule.onNode(hasContentDescription(Sel.HOME_FAB) and hasClickAction()).assertExists()
     }
 
     @Test

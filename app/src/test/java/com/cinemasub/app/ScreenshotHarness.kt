@@ -76,6 +76,7 @@ object Sel {
     const val MENU_CARD = "Chihiros Reise ins Zauberland"
     const val HOME_FIRST_CARD = "Mein Nachbar Totoro"
     const val HOME_EMPTY = "Noch keine Untertitel"
+    const val HOME_FAB = "Untertitel finden"
     const val EPISODE = "Ankunft"
     const val ERROR_FILE_ID = "chihiro" // Eintrag ohne lesbare Datei dahinter
 }

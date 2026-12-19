@@ -73,10 +73,14 @@ fun HomeContent(state: HomeState, actions: HomeActions, snackbar: SnackbarHostSt
         floatingActionButton = {
             // Ein FAB für die Hauptaktion (H-E7, H-U5); in der leeren Bibliothek stehen die Knöpfe im Leer-Zustand.
             if (hasFiles) {
+                val findLabel = stringResource(R.string.home_find)
                 ExtendedFloatingActionButton(
                     onClick = actions.onFind,
-                    icon = { Icon(Icons.Rounded.Search, contentDescription = null) },
-                    text = { Text(stringResource(R.string.home_find).uppercase(), style = CinemaType.monoAction) },
+                    // Material 3 1.5.0-alpha15 blendet den FAB-Text für TalkBack aus (ClearAndSetSemantics).
+                    // Die Beschriftung hängt deshalb am Symbol, das mit dem Knopf verschmilzt; sonst hieße er
+                    // nur „Schaltfläche" (Gerätetest 20.12.).
+                    icon = { Icon(Icons.Rounded.Search, contentDescription = findLabel) },
+                    text = { Text(findLabel.uppercase(), style = CinemaType.monoAction) },
                     containerColor = MaterialTheme.colorScheme.primary,
                     contentColor = MaterialTheme.colorScheme.onPrimary,
                     shape = MaterialTheme.shapes.medium,
