@@ -9,7 +9,9 @@ import android.os.Build
 import android.os.Bundle
 import androidx.core.content.ContextCompat
 import com.cinemasub.app.ui.Pip
+import android.graphics.Color
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.getValue
@@ -68,7 +70,11 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         Pip.inPip = false
-        enableEdgeToEdge()
+        // Systemleisten immer mit hellen Symbolen, unabhängig vom System-Theme (die App ist nur dunkel)
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
+        )
         val repo = (application as CinemaSubApp).repository
         setContent {
             CinemaTheme {
