@@ -156,7 +156,7 @@ fun FindSubtitlesScreen(vm: FindSubtitlesViewModel, onBack: () -> Unit, onOpen: 
 @Composable
 private fun Hint(title: String, text: String) {
     Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 40.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(title, style = MaterialTheme.typography.headlineSmall, color = AppTheme.TextPrimary)
+        Text(title, style = CinemaType.panelTitle, color = AppTheme.TextPrimary)
         Spacer(Modifier.height(6.dp))
         Text(text, style = MaterialTheme.typography.bodyLarge, color = AppTheme.TextSecondary)
     }

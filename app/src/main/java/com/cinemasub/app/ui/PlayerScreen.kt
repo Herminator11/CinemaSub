@@ -502,7 +502,7 @@ private fun SpeedPanel(current: Float, onPick: (Float) -> Unit, modifier: Modifi
             .background(AppTheme.DarkSurface).clickable(enabled = false) {}.padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text("Wiedergabegeschwindigkeit", style = MaterialTheme.typography.headlineSmall, color = PlayerColors.onScrim)
+        Text("Wiedergabegeschwindigkeit", style = CinemaType.panelTitle, color = PlayerColors.onScrim)
         SPEEDS.chunked(4).forEach { row ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 row.forEach { v ->
@@ -526,7 +526,7 @@ private fun SettingsPanel(
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("SYNCHRONISATION", Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall, color = AppTheme.TextPrimary)
+            Text("SYNCHRONISATION", Modifier.weight(1f), style = CinemaType.panelTitleWide, color = AppTheme.TextPrimary)
             CinemaButton("Fertig", onClose)
         }
         Text(formatOffset(offsetMs), Modifier.fillMaxWidth(), textAlign = TextAlign.Center, style = CinemaType.monoValue, color = AppTheme.Accent)

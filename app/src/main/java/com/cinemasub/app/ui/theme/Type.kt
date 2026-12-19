@@ -41,6 +41,13 @@ val CinemaTypography = Typography(
  * Phase 4 kann sie beim Komponenten-Umbau auf die Typography-Rollen zusammenführen.
  */
 object CinemaType {
+    /** Titel von Player-Panels und Hinweisen (Tempo-Panel, „Titel eingeben"); Maße wie Fließtext, anders als Dialogtitel. */
+    val panelTitle = Inline.copy(fontFamily = AppTheme.Display, fontSize = 24.sp)
+    /** Panel-Titel mit Laufweite 1 („SYNCHRONISATION"). */
+    val panelTitleWide = Inline.copy(fontFamily = AppTheme.Display, fontSize = 24.sp, letterSpacing = 1.sp)
+    /** Titel eines leeren Zustands („Keine Treffer"). */
+    val emptyTitle = Inline.copy(fontFamily = AppTheme.Display, fontSize = 28.sp)
+
     /** Titel in Listenkarten (Bibliothek). */
     val cardTitle = Inline.copy(fontFamily = AppTheme.Body, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, lineHeight = 19.sp)
     /** Großer Fließtext: Suchfeld, Player-Titel (mit SemiBold), Helligkeitsanzeige. */

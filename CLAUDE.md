@@ -79,10 +79,10 @@ Quelle: `app/src/main/java/com/cinemasub/app/ui/Theme.kt` (`AppTheme`, `CinemaTh
 | Token | Wert | Material-Rolle |
 | --- | --- | --- |
 | `DarkBg` | `#090C12` | `background`, `onPrimary`, `onSecondary`, `onTertiary`, `onError`, `surfaceDim`, `surfaceContainerLowest` |
-| `DarkSurface` | `#121722` | `surface`, `surfaceContainerLow`, `surfaceContainer` |
+| `DarkSurface` | `#121722` | `surface`, `surfaceContainerLow`, `surfaceContainer`, `surfaceTint` (keine Cyan-Tönung bei tonalElevation, `ThemeTokenTest`) |
 | `DarkSurface2` | `#1D2433` | `surfaceVariant`, `secondaryContainer`, `surfaceContainerHigh(est)`, `surfaceBright`, `inverseSurface` |
-| `Accent` (Projektor-Cyan) | `#56C7D8` | `primary`, `inversePrimary`, `surfaceTint` |
-| `AccentBright` | `#9BE8F2` | `secondary`, `tertiary`, `onPrimaryContainer`, `onTertiaryContainer` |
+| `Accent` (Projektor-Cyan) | `#56C7D8` | `primary`, `inversePrimary`, `primaryFixedDim`, `tertiaryFixedDim` |
+| `AccentBright` | `#9BE8F2` | `secondary`, `tertiary`, `onPrimaryContainer`, `onTertiaryContainer`, `primaryFixed`, `tertiaryFixed` |
 | `AccentContainer` | `#263E4D` (Akzent 16 % auf `DarkSurface2`) | `primaryContainer`, `tertiaryContainer` |
 | `AccentTint` | `#56C7D8` @ 16 % | Plaketten auf Karten (`Tag`) |
 | `Hairline` | `#56C7D8` @ 20 % | Trennlinien, Rahmen |
@@ -106,14 +106,14 @@ Schriftrollen (`CinemaTypography`; Material-Komponenten lesen sie direkt):
 | --- | --- | --- |
 | `displayLarge` | Bebas 96 | Countdown |
 | `headlineLarge` / `headlineMedium` | Bebas 30 / 28, Laufweite 2 | Titel der TopAppBar |
-| `headlineSmall` | Bebas 24 | Dialog- und Panel-Titel, leere Zustände |
+| `headlineSmall` | Bebas 24 (Zeilenhöhe 32) | Dialogtitel |
 | `titleLarge` | Bebas 22, Laufweite 1 | Abschnittstitel |
 | `titleMedium` / `titleSmall` | Barlow SemiBold 17 / Medium 15 | Kartentitel, Beschriftungen |
 | `bodyLarge` / `bodyMedium` / `bodySmall` | Barlow 16 / 14 / 12 | Fließtext, Dialogtext |
 | `labelLarge` | Barlow Medium 14 | Buttons, Chips, Menüs |
 | `labelMedium` / `labelSmall` | Space Mono 11 / 10 | Jahr, Zähler, Fortschritt |
 
-Ohne passende Material-Rolle: `CinemaType` (`cardTitle`, `bodyXLarge`, `bodyCompact`, `caption`, `captionSmall`, `monoAction`, `monoBadge`, `monoOverline`, `monoClock`, `monoBody`, `monoCaps`, `monoStrong`, `monoValue`).
+Ohne passende Material-Rolle: `CinemaType` (`panelTitle` / `panelTitleWide`: Bebas 24 für Player-Panels und den Such-Hinweis; `emptyTitle`: Bebas 28 für „Keine Treffer“; `cardTitle`, `bodyXLarge`, `bodyCompact`, `caption`, `captionSmall`, `monoAction`, `monoBadge`, `monoOverline`, `monoClock`, `monoBody`, `monoCaps`, `monoStrong`, `monoValue`).
 
 Formen (`CinemaShapes`): `extraSmall` 6 dp (Plaketten, Menüs, Textfelder), `small` 12 dp (Buttons, Chips, Player-Knöpfe), `medium` 16 dp (Karten, Abschnitte, FAB, Poster), `large`/`extraLarge` 20 dp (Panels, Dialoge, Pillen), Kreise `CircleShape`. Teilrundungen: `shapes.medium.start()`, `shapes.large.top()`. Material-Buttons bekommen `shape = MaterialTheme.shapes.small` (ihr Standard ist die Pillenform).
 

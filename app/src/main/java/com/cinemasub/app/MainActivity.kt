@@ -5,11 +5,9 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.res.Configuration
+import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
-import androidx.core.content.ContextCompat
-import com.cinemasub.app.ui.Pip
-import android.graphics.Color
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
@@ -18,16 +16,18 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.cinemasub.app.ui.CinemaTheme
 import com.cinemasub.app.ui.FindSubtitlesScreen
 import com.cinemasub.app.ui.FindSubtitlesViewModel
 import com.cinemasub.app.ui.HomeScreen
-import com.cinemasub.app.ui.SettingsScreen
-import com.cinemasub.app.ui.SettingsViewModel
 import com.cinemasub.app.ui.HomeViewModel
+import com.cinemasub.app.ui.Pip
 import com.cinemasub.app.ui.PlayerScreen
 import com.cinemasub.app.ui.PlayerViewModel
+import com.cinemasub.app.ui.SettingsScreen
+import com.cinemasub.app.ui.SettingsViewModel
 
 class MainActivity : ComponentActivity() {
     private val pipReceiver = object : BroadcastReceiver() {

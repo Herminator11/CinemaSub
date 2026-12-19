@@ -192,7 +192,7 @@ fun HomeScreen(vm: HomeViewModel, onOpen: (String) -> Unit, onFind: () -> Unit, 
                 }
                 if (files.isEmpty()) item(key = "empty") {
                     Column(Modifier.fillMaxWidth().padding(vertical = 40.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("Keine Treffer", style = MaterialTheme.typography.headlineMedium, color = AppTheme.TextPrimary)
+                        Text("Keine Treffer", style = CinemaType.emptyTitle, color = AppTheme.TextPrimary)
                         Spacer(Modifier.height(6.dp))
                         Text("Passe Suche oder Filter an.", style = MaterialTheme.typography.bodyLarge, color = AppTheme.TextSecondary)
                         if (filtering) TextButton(shape = MaterialTheme.shapes.small, onClick = { vm.clearFilters() }) { Text("Filter zurücksetzen") }
