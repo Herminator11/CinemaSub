@@ -1,4 +1,4 @@
-package com.cinemasub.app.ui
+package com.cinemasub.app.ui.search
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -10,35 +10,20 @@ import com.cinemasub.app.data.TmdbClient
 import com.cinemasub.app.data.TmdbMatch
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-
-data class FindState(
-    val query: String = "",
-    val searching: Boolean = false,
-    val searched: Boolean = false,
-    val results: List<TmdbMatch> = emptyList(),
-    val selected: TmdbMatch? = null,
-    val season: String = "1",
-    val episode: String = "1",
-    val language: String = "en",
-    val loadingSubs: Boolean = false,
-    val subs: List<SubdlSubtitle>? = null,
-    val downloading: String? = null,
-    val error: String? = null,
-)
-
-/** Ein „Hinzugefügt“-Ereignis für die Snackbar; [id] öffnet die Datei im Kino-Modus. */
-data class AddedEvent(val title: String, val id: String)
 
 class FindSubtitlesViewModel(private val repo: SubtitleRepository) : ViewModel() {
     private val _state = MutableStateFlow(FindState(language = repo.settings.settings.value.searchLanguage))
     val state: StateFlow<FindState> = _state
-    private val _added = MutableStateFlow<AddedEvent?>(null)
-    val added: StateFlow<AddedEvent?> = _added
-    fun addedShown() { _added.value = null }
+    private val _events = Channel<SearchEvent>(Channel.BUFFERED)
+    /** Einmal-Ereignisse (Hinzugefügt, Download-Fehler): jedes kommt genau einmal an, auch zweimal derselbe Fehler. */
+    val events: Flow<SearchEvent> = _events.receiveAsFlow()
 
     private var searchJob: Job? = null
     private var subsJob: Job? = null
@@ -55,21 +40,21 @@ class FindSubtitlesViewModel(private val repo: SubtitleRepository) : ViewModel()
         searchJob?.cancel()
         subsJob?.cancel()
         searchJob = viewModelScope.launch {
-            _state.update { it.copy(searching = true, error = null, selected = null, subs = null, loadingSubs = false) }
+            _state.update { it.copy(searching = true, titleError = null, subsError = null, selected = null, subs = null, loadingSubs = false) }
             try {
                 val results = TmdbClient.searchTitles(q)
                 _state.update { it.copy(results = results, searched = true, searching = false) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _state.update { it.copy(searching = false, error = "Keine Verbindung zu TMDB") }
+                _state.update { it.copy(searching = false, titleError = classifyError(e)) }
             }
         }
     }
 
     fun select(match: TmdbMatch) {
         subsJob?.cancel()
-        _state.update { it.copy(selected = match, subs = null, error = null) }
+        _state.update { it.copy(selected = match, subs = null, subsError = null) }
         if (match.mediaType == "movie") loadSubs()
     }
 
@@ -77,7 +62,7 @@ class FindSubtitlesViewModel(private val repo: SubtitleRepository) : ViewModel()
     fun back(): Boolean {
         if (_state.value.selected == null) return false
         subsJob?.cancel()
-        _state.update { it.copy(selected = null, subs = null, loadingSubs = false, error = null) }
+        _state.update { it.copy(selected = null, subs = null, loadingSubs = false, subsError = null) }
         return true
     }
 
@@ -91,14 +76,14 @@ class FindSubtitlesViewModel(private val repo: SubtitleRepository) : ViewModel()
         val match = s.selected ?: return
         subsJob?.cancel() // eine ältere, langsamere Antwort darf die neuere nicht überschreiben
         subsJob = viewModelScope.launch {
-            _state.update { it.copy(loadingSubs = true, error = null, subs = null) }
+            _state.update { it.copy(loadingSubs = true, subsError = null, subs = null) }
             try {
                 val subs = SubdlClient.search(match.id, match.mediaType, s.season.toIntOrNull(), s.episode.toIntOrNull(), s.language)
                 _state.update { it.copy(loadingSubs = false, subs = subs) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _state.update { it.copy(loadingSubs = false, error = e.message ?: "Suche fehlgeschlagen") }
+                _state.update { it.copy(loadingSubs = false, subsError = classifyError(e)) }
             }
         }
     }
@@ -108,23 +93,23 @@ class FindSubtitlesViewModel(private val repo: SubtitleRepository) : ViewModel()
         val match = s.selected ?: return
         if (s.downloading != null) return
         viewModelScope.launch {
-            _state.update { it.copy(downloading = sub.key, error = null) }
+            _state.update { it.copy(downloading = sub.key) }
             try {
                 val files = SubdlClient.download(sub)
                 val season = s.season.toIntOrNull()
                 val episode = s.episode.toIntOrNull()
                 val pick = SubdlClient.pickEntry(files, season.takeIf { match.mediaType == "tv" }, episode.takeIf { match.mediaType == "tv" })
-                    ?: throw IllegalStateException(
-                        if (files.isEmpty()) "Im Download war keine Untertiteldatei"
-                        else "Im Staffelpaket wurde keine Datei für diese Folge gefunden – wähle einen Einzel-Untertitel.",
-                    )
+                    ?: run {
+                        _events.send(SearchEvent.DownloadFailed(if (files.isEmpty()) SearchError.NoFileInDownload else SearchError.NoEpisodeInPackage))
+                        return@launch
+                    }
                 val label = if (match.mediaType == "tv" && season != null && episode != null) "S%02dE%02d".format(season, episode) else null
                 val added = repo.addDownloaded(pick.fileName, pick.bytes, match, s.language, label)
-                _added.value = AddedEvent(added.mediaTitle ?: added.name, added.id)
+                _events.send(SearchEvent.Added(added.mediaTitle ?: added.name, added.id))
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _state.update { it.copy(error = e.message ?: "Download fehlgeschlagen") }
+                _events.send(SearchEvent.DownloadFailed(classifyError(e)))
             } finally {
                 _state.update { it.copy(downloading = null) }
             }
