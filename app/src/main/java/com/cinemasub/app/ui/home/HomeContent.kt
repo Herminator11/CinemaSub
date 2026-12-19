@@ -36,6 +36,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -144,8 +145,8 @@ private fun LibraryList(all: List<SubtitleFile>, state: HomeState, actions: Home
         }
         item(key = "count") {
             Text(
-                if (visible.size == all.size) stringResource(R.string.home_count_all, all.size)
-                else stringResource(R.string.home_count_filtered, visible.size, all.size),
+                if (visible.size == all.size) pluralStringResource(R.plurals.home_count_all, all.size, all.size)
+                else pluralStringResource(R.plurals.home_count_filtered, all.size, visible.size, all.size),
                 style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.animateItem(),
             )

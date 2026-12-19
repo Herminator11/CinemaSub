@@ -22,8 +22,14 @@
     <string name="home_no_results_title">Keine Treffer</string>
     <string name="home_no_results_text">Passe Suche oder Filter an.</string>
     <string name="home_clear_filters">Filter zurücksetzen</string>
-    <string name="home_count_all">%1$d Titel</string>
-    <string name="home_count_filtered">%1$d von %2$d Titeln</string>
+    <plurals name="home_count_all">
+        <item quantity="one">%1$d Titel</item>
+        <item quantity="other">%1$d Titel</item>
+    </plurals>
+    <plurals name="home_count_filtered">
+        <item quantity="one">%1$d von %2$d Titel</item>
+        <item quantity="other">%1$d von %2$d Titeln</item>
+    </plurals>
 
     <!-- Filter und Sortierung -->
     <string name="home_filter_all">Alle</string>
@@ -85,7 +91,13 @@
     <string name="home_msg_no_match_query">Kein Treffer für „%1$s“ – die bisherige Zuordnung bleibt.</string>
     <string name="home_msg_offline">TMDB ist gerade nicht erreichbar.</string>
     <string name="home_msg_removed">„%1$s“ entfernt</string>
-    <string name="home_msg_removed_episodes">%1$s (%2$d Folgen) entfernt</string>
+    <plurals name="home_msg_removed_episodes">
+        <item quantity="one">%1$s (%2$d Folge) entfernt</item>
+        <item quantity="other">%1$s (%2$d Folgen) entfernt</item>
+    </plurals>
     <string name="home_msg_reset">„%1$s“ zurückgesetzt</string>
-    <string name="home_msg_reset_episodes">%1$s (%2$d Folgen) zurückgesetzt</string>
+    <plurals name="home_msg_reset_episodes">
+        <item quantity="one">%1$s (%2$d Folge) zurückgesetzt</item>
+        <item quantity="other">%1$s (%2$d Folgen) zurückgesetzt</item>
+    </plurals>
 </resources>

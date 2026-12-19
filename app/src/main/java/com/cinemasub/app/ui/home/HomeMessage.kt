@@ -30,7 +30,7 @@ fun HomeMessage.text(res: Resources): String = when (this) {
             ?: res.getString(R.string.home_msg_no_match)
     HomeMessage.TmdbOffline -> res.getString(R.string.home_msg_offline)
     is HomeMessage.Removed -> res.getString(R.string.home_msg_removed, title)
-    is HomeMessage.RemovedEpisodes -> res.getString(R.string.home_msg_removed_episodes, series, count)
+    is HomeMessage.RemovedEpisodes -> res.getQuantityString(R.plurals.home_msg_removed_episodes, count, series, count)
     is HomeMessage.Reset -> res.getString(R.string.home_msg_reset, title)
-    is HomeMessage.ResetEpisodes -> res.getString(R.string.home_msg_reset_episodes, series, count)
+    is HomeMessage.ResetEpisodes -> res.getQuantityString(R.plurals.home_msg_reset_episodes, count, series, count)
 }
