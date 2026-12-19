@@ -30,7 +30,7 @@ class HomeScreenshotTest(device: String, qualifiers: String) : ScreenshotHarness
     @Test
     fun homeEmpty() {
         showHome()
-        advance(600)
+        settle { exists(hasText(Sel.HOME_EMPTY)) }
         capture("home-leer")
     }
 

@@ -9,6 +9,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -28,7 +29,7 @@ internal fun SettingSlider(
     val shown = local.toInt()
     val labelText = label(shown)
     val stateDesc = stateText(shown)
-    Label(labelText)
+    Label(labelText, Modifier.clearAndSetSemantics {}) // Ansage trägt der Slider (keine Doppelansage)
     Slider(
         value = local, onValueChange = { local = it }, onValueChangeFinished = { onFinished(local.toInt()) },
         valueRange = range.first.toFloat()..range.last.toFloat(), steps = steps,
@@ -39,7 +40,7 @@ internal fun SettingSlider(
         colors = SliderDefaults.colors(
             thumbColor = MaterialTheme.colorScheme.primary,
             activeTrackColor = MaterialTheme.colorScheme.primary,
-            inactiveTrackColor = MaterialTheme.colorScheme.outline,
+            inactiveTrackColor = MaterialTheme.colorScheme.surfaceVariant,
             activeTickColor = MaterialTheme.colorScheme.onPrimary,
             inactiveTickColor = MaterialTheme.colorScheme.surface,
         ),

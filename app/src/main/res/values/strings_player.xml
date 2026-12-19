@@ -43,8 +43,8 @@
     <string name="player_offset_reset">Offset zurücksetzen</string>
     <string name="player_step_minus_5s">−5 s</string>
     <string name="player_step_minus_1s">−1 s</string>
-    <string name="player_step_minus_01s">−0,1</string>
-    <string name="player_step_plus_01s">+0,1</string>
+    <string name="player_step_minus_01s">−0,1 s</string>
+    <string name="player_step_plus_01s">+0,1 s</string>
     <string name="player_step_plus_1s">+1 s</string>
     <string name="player_step_plus_5s">+5 s</string>
     <string name="player_font_size">Schriftgröße  %1$d</string>
@@ -55,6 +55,7 @@
     <string name="player_brightness">Kino-Helligkeit  %1$d %%</string>
     <string name="player_brightness_label">Kino-Helligkeit</string>
     <string name="player_brightness_value">%1$d %%</string>
+    <string name="player_skip_amount">%1$s%2$d s</string>
     <string name="player_keep_screen_on">Bildschirm bleibt an</string>
 
     <!-- Sperre -->

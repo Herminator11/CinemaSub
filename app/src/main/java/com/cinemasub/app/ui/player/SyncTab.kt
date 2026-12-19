@@ -21,6 +21,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -111,7 +112,7 @@ private fun SizeButton(@StringRes label: Int, @StringRes description: Int, enabl
 private fun BrightnessRow(brightness: Int, onChange: (Int) -> Unit) {
     val label = stringResource(R.string.player_brightness_label)
     val value = stringResource(R.string.player_brightness_value, brightness)
-    Text(stringResource(R.string.player_brightness, brightness))
+    Text(stringResource(R.string.player_brightness, brightness), Modifier.clearAndSetSemantics {})
     Slider(
         value = brightness.toFloat(), onValueChange = { onChange(it.toInt()) }, valueRange = 1f..100f,
         modifier = Modifier.semantics { contentDescription = label; stateDescription = value },

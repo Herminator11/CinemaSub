@@ -27,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -116,7 +117,7 @@ private fun SeekBar(filmMs: () -> Long, lengthMs: Long, onSeekTo: (Long) -> Unit
     val now = filmMs()
     val label = stringResource(R.string.player_seek_label)
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(formatClock(now), style = CinemaType.monoClock, color = PlayerColors.onScrim)
+        Text(formatClock(now), Modifier.clearAndSetSemantics {}, style = CinemaType.monoClock, color = PlayerColors.onScrim)
         Slider(
             value = (now.toFloat() / lengthMs).coerceIn(0f, 1f),
             onValueChange = { onSeekTo((it * lengthMs).toLong()) },

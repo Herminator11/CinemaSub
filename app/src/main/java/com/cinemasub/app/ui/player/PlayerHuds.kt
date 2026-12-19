@@ -1,5 +1,7 @@
 package com.cinemasub.app.ui.player
 
+import androidx.compose.ui.res.stringResource
+import com.cinemasub.app.R
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -72,7 +74,7 @@ internal fun SkipFlash(streak: SkipStreak, skipSeconds: Int, modifier: Modifier 
         Surface(Modifier.padding(horizontal = 28.dp).size(96.dp), shape = CircleShape, color = PlayerColors.skipFlash, contentColor = PlayerColors.onScrim) {
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                 Icon(skipIcon(back, skipSeconds), null, Modifier.size(34.dp))
-                Text("${if (back) "−" else "+"}${streak.total} s", style = CinemaType.monoBody)
+                Text(stringResource(R.string.player_skip_amount, if (back) "−" else "+", streak.total), style = CinemaType.monoBody)
             }
         }
     }
@@ -103,7 +105,7 @@ internal fun BrightnessHud(changedAt: Long, brightness: Int, modifier: Modifier 
         Surface(shape = MaterialTheme.shapes.small, color = PlayerColors.hudSurface, contentColor = PlayerColors.onScrim) {
             Row(Modifier.padding(12.dp, 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Rounded.LightMode, null, Modifier.size(20.dp))
-                Text("$brightness%", Modifier.padding(start = 8.dp), style = CinemaType.bodyXLarge)
+                Text(stringResource(R.string.player_brightness_value, brightness), Modifier.padding(start = 8.dp), style = CinemaType.bodyXLarge)
             }
         }
     }
