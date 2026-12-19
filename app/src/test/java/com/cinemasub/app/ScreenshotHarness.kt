@@ -6,6 +6,8 @@ import android.graphics.drawable.ColorDrawable
 import android.net.Uri
 import android.os.Looper
 import androidx.activity.ComponentActivity
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.remember
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasContentDescription
@@ -27,14 +29,15 @@ import com.cinemasub.app.data.SettingsRepository
 import com.cinemasub.app.data.SubtitleRepository
 import com.cinemasub.app.data.TmdbClient
 import com.cinemasub.app.ui.CinemaTheme
-import com.cinemasub.app.ui.FindSubtitlesScreen
-import com.cinemasub.app.ui.FindSubtitlesViewModel
 import com.cinemasub.app.ui.HomeScreen
 import com.cinemasub.app.ui.HomeViewModel
 import com.cinemasub.app.ui.PlayerScreen
 import com.cinemasub.app.ui.PlayerViewModel
 import com.cinemasub.app.ui.SettingsScreen
 import com.cinemasub.app.ui.SettingsViewModel
+import com.cinemasub.app.ui.search.FindState
+import com.cinemasub.app.ui.search.SearchActions
+import com.cinemasub.app.ui.search.SearchScreen
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import kotlinx.coroutines.runBlocking
@@ -162,21 +165,15 @@ abstract class ScreenshotHarness(private val device: String, private val qualifi
 
     protected fun seed() = runBlocking { ScreenshotFixtures.files.forEach { db.subtitleFileDao().insert(it) } }
 
-    /** Die Suche zeigt ohne API-Keys nur einen Hinweistext; dann wäre das Bild vom Rechner abhängig. */
-    protected fun requireApiKeys() {
-        check(BuildConfig.TMDB_API_KEY.isNotBlank() && BuildConfig.SUBDL_API_KEY.isNotBlank()) {
-            "API-Keys in local.properties fehlen – suche-start würde den Hinweistext zeigen"
-        }
-    }
-
     // --- Screens ---
 
     protected fun showHome() = rule.setContent {
         CinemaTheme { HomeScreen(viewModel(factory = HomeViewModel.Factory(repo)), onOpen = {}, onFind = {}, onSettings = {}) }
     }
 
-    protected fun showFind() = rule.setContent {
-        CinemaTheme { FindSubtitlesScreen(viewModel(factory = FindSubtitlesViewModel.Factory(repo)), onBack = {}, onOpen = {}) }
+    /** Die Suche läuft über den zustandslosen [SearchScreen] mit festem Zustand (kein Netzwerk, keine API-Keys nötig). */
+    protected fun showSearch(state: FindState = FindState(), configured: Boolean = true) = rule.setContent {
+        CinemaTheme { SearchScreen(state, configured, remember { SnackbarHostState() }, SearchActions()) }
     }
 
     protected fun showSettings() = rule.setContent {

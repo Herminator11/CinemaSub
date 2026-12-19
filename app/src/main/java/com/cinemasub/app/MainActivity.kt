@@ -19,8 +19,8 @@ import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.cinemasub.app.ui.CinemaTheme
-import com.cinemasub.app.ui.FindSubtitlesScreen
-import com.cinemasub.app.ui.FindSubtitlesViewModel
+import com.cinemasub.app.ui.search.FindSubtitlesScreen
+import com.cinemasub.app.ui.search.FindSubtitlesViewModel
 import com.cinemasub.app.ui.HomeScreen
 import com.cinemasub.app.ui.HomeViewModel
 import com.cinemasub.app.ui.Pip

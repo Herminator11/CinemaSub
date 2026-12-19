@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="search_title">UNTERTITEL FINDEN</string>
+    <string name="search_back">Zurück</string>
+    <string name="search_not_configured_title">Suche nicht verfügbar</string>
+    <string name="search_not_configured_text">In dieser Version ist die Untertitelsuche nicht eingerichtet. Installiere eine Version mit Suchzugang oder frage den Entwickler.</string>
+
+    <string name="search_query_label">Film oder Serie</string>
+    <string name="search_query_clear">Eingabe löschen</string>
+    <string name="search_query_submit">Suchen</string>
+    <string name="search_start_title">Titel eingeben</string>
+    <string name="search_start_text">Wähle danach den passenden Treffer und lade die Untertitel direkt in die App.</string>
+    <string name="search_empty_title">Nichts gefunden</string>
+    <string name="search_empty_text">Versuche den englischen Originaltitel.</string>
+    <string name="search_loading">Suche läuft</string>
+
+    <string name="search_kind_movie">FILM</string>
+    <string name="search_kind_series">SERIE</string>
+    <string name="search_season">Staffel</string>
+    <string name="search_episode">Folge</string>
+    <string name="search_action_search">Suchen</string>
+
+    <string name="search_subs_prompt_title">Staffel und Folge wählen</string>
+    <string name="search_subs_prompt_text">Dann auf „Suchen“ tippen.</string>
+    <string name="search_subs_empty_title">Keine Untertitel gefunden</string>
+    <string name="search_subs_empty_movie">Wähle eine andere Sprache.</string>
+    <string name="search_subs_empty_series">Wähle eine andere Sprache oder Folge.</string>
+    <string name="search_subs_loading">Untertitel werden gesucht</string>
+    <string name="search_subs_author">von %1$s</string>
+    <string name="search_tag_season_pack">STAFFELPAKET</string>
+    <string name="search_tag_hearing_impaired">HI</string>
+    <string name="search_tag_fps">%1$s FPS</string>
+    <string name="search_download">Herunterladen</string>
+    <string name="search_downloading">Wird geladen</string>
+    <string name="search_sources">Untertitel von SubDL · Titeldaten von TMDB</string>
+
+    <string name="search_retry">Erneut versuchen</string>
+    <string name="search_error_title_tmdb">Titelsuche fehlgeschlagen</string>
+    <string name="search_error_title_subdl">Untertitelsuche fehlgeschlagen</string>
+    <string name="search_error_offline">Keine Verbindung. Prüfe dein Netz und versuche es noch einmal.</string>
+    <string name="search_error_service">Der Dienst antwortet gerade nicht richtig. Versuche es später noch einmal.</string>
+    <string name="search_error_unknown">Das hat nicht geklappt. Versuche es noch einmal.</string>
+    <string name="search_error_no_file">Im Download war keine Untertiteldatei.</string>
+    <string name="search_error_no_episode">Im Staffelpaket wurde keine Datei für diese Folge gefunden. Wähle einen Einzel-Untertitel.</string>
+    <string name="search_download_failed">Download fehlgeschlagen. %1$s</string>
+    <string name="search_added">Hinzugefügt: %1$s</string>
+    <string name="search_added_open">Öffnen</string>
+</resources>
