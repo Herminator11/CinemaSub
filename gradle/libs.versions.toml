@@ -20,6 +20,7 @@ androidxDataStore = "1.2.1"
 androidxEspresso = "3.7.0"
 androidxLifecycle = "2.9.4"
 androidxMedia3 = "1.11.1"
+# 2.10.x verlangt compileSdk 37 und AGP 9.2 – erst mit diesem Update anheben
 androidxNavigation = "2.9.8"
 androidxNavigation3 = "1.1.7"
 androidxLifecycleViewmodelNav3 = "2.11.0"
