@@ -4,7 +4,6 @@ import android.content.ContentResolver
 import android.net.Uri
 import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.cinemasub.app.R
 import com.cinemasub.app.data.AppSettings
@@ -12,11 +11,13 @@ import com.cinemasub.app.data.SubtitleRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
+import org.koin.core.annotation.KoinViewModel
 import java.io.IOException
 
 /** Ergebnis einer Sicherungs-Aktion für den Dialog; Texte als Ressourcen, damit das ViewModel keinen Context braucht. */
 data class Notice(@StringRes val title: Int, @StringRes val text: Int, val args: List<Any> = emptyList())
 
+@KoinViewModel
 class SettingsViewModel(private val repo: SubtitleRepository) : ViewModel() {
     val settings: StateFlow<AppSettings> = repo.settings.settings
 
@@ -87,10 +88,5 @@ class SettingsViewModel(private val repo: SubtitleRepository) : ViewModel() {
                 refreshStorage()
             }
         }
-    }
-
-    class Factory(private val repo: SubtitleRepository) : ViewModelProvider.Factory {
-        @Suppress("UNCHECKED_CAST")
-        override fun <T : ViewModel> create(modelClass: Class<T>): T = SettingsViewModel(repo) as T
     }
 }

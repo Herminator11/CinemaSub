@@ -6,14 +6,11 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
-import androidx.navigation.toRoute
-import com.cinemasub.app.data.SubtitleRepository
 import com.cinemasub.app.ui.home.HomeScreen
 import com.cinemasub.app.ui.home.HomeViewModel
 import com.cinemasub.app.ui.player.PlayerScreen
@@ -22,6 +19,7 @@ import com.cinemasub.app.ui.search.FindSubtitlesScreen
 import com.cinemasub.app.ui.search.FindSubtitlesViewModel
 import com.cinemasub.app.ui.settings.SettingsScreen
 import com.cinemasub.app.ui.settings.SettingsViewModel
+import org.koin.compose.viewmodel.koinViewModel
 
 /**
  * Kurzes Überblenden statt der 700-ms-Standardübergänge: keine Bewegung im Bild (Kino-Regel), aber kein harter
@@ -30,11 +28,12 @@ import com.cinemasub.app.ui.settings.SettingsViewModel
 private const val FADE_MS = 150
 
 /**
- * Navigationsgraph der App. ViewModels leben im Scope ihres Back-Stack-Eintrags (bis Phase 5b über die Factories).
+ * Navigationsgraph der App. ViewModels kommen über Koin (`koinViewModel`) und leben im Scope ihres Back-Stack-Eintrags;
+ * der Player liest seine Datei-ID selbst aus der Route (siehe `AppModule`).
  * Die BackHandler der Screens liegen unter dem NavHost und haben deshalb Vorrang vor dem Zurück der Navigation.
  */
 @Composable
-fun AppNavHost(repo: SubtitleRepository, navController: NavHostController = rememberNavController()) {
+fun AppNavHost(navController: NavHostController = rememberNavController()) {
     NavHost(
         navController = navController,
         startDestination = Home,
@@ -45,7 +44,7 @@ fun AppNavHost(repo: SubtitleRepository, navController: NavHostController = reme
         sizeTransform = null,
     ) {
         composable<Home> { entry ->
-            val vm: HomeViewModel = viewModel(factory = HomeViewModel.Factory(repo))
+            val vm: HomeViewModel = koinViewModel()
             HomeScreen(
                 vm,
                 onOpen = { id -> if (entry.isResumed()) navController.openPlayer(id) },
@@ -54,7 +53,7 @@ fun AppNavHost(repo: SubtitleRepository, navController: NavHostController = reme
             )
         }
         composable<Search> { entry ->
-            val vm: FindSubtitlesViewModel = viewModel(factory = FindSubtitlesViewModel.Factory(repo))
+            val vm: FindSubtitlesViewModel = koinViewModel()
             FindSubtitlesScreen(
                 vm,
                 onBack = navController::backToHome,
@@ -62,12 +61,11 @@ fun AppNavHost(repo: SubtitleRepository, navController: NavHostController = reme
             )
         }
         composable<Settings> {
-            val vm: SettingsViewModel = viewModel(factory = SettingsViewModel.Factory(repo))
+            val vm: SettingsViewModel = koinViewModel()
             SettingsScreen(vm, onBack = navController::backToHome)
         }
-        composable<Player> { entry ->
-            val id = entry.toRoute<Player>().id
-            val vm: PlayerViewModel = viewModel(factory = PlayerViewModel.Factory(repo, id))
+        composable<Player> {
+            val vm: PlayerViewModel = koinViewModel()
             // Stabile Lambda: PlayerScreen merkt sich seine Aktionen mit onExit als Schlüssel
             val onExit = remember(navController) { { navController.backToHome() } }
             PlayerScreen(vm, onExit = onExit)

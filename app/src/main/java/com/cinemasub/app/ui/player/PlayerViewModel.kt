@@ -1,7 +1,6 @@
 package com.cinemasub.app.ui.player
 
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.cinemasub.app.data.SubtitleEntry
 import com.cinemasub.app.data.SubtitleRepository
@@ -219,9 +218,4 @@ class PlayerViewModel(private val repo: SubtitleRepository, private val fileId: 
     }
 
     override fun onCleared() = save()
-
-    class Factory(private val repo: SubtitleRepository, private val id: String) : ViewModelProvider.Factory {
-        @Suppress("UNCHECKED_CAST")
-        override fun <T : ViewModel> create(modelClass: Class<T>): T = PlayerViewModel(repo, id) as T
-    }
 }

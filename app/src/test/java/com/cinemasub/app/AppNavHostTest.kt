@@ -16,6 +16,8 @@ import androidx.room.Room
 import com.cinemasub.app.data.AppDatabase
 import com.cinemasub.app.data.SettingsRepository
 import com.cinemasub.app.data.SubtitleRepository
+import com.cinemasub.app.data.SubtitleSource
+import com.cinemasub.app.data.TitleSearch
 import com.cinemasub.app.ui.CinemaTheme
 import com.cinemasub.app.ui.navigation.AppNavHost
 import com.cinemasub.app.ui.navigation.Home
@@ -29,11 +31,17 @@ import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.koin.android.ext.koin.androidContext
+import org.koin.core.context.GlobalContext
+import org.koin.core.context.stopKoin
+import org.koin.dsl.module
+import org.koin.plugin.module.dsl.startKoin
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
@@ -48,6 +56,9 @@ import java.net.URI
 /**
  * Navigationsgraph mit den echten Screens: Start, Vorwärts, Zurück, Suche → Player, Doppeltipp, gesperrter Player.
  * Kein Netzwerk: leere bzw. Fixture-Datenbank, ProxySelector wie im [ScreenshotHarness].
+ *
+ * Koin läuft mit dem echten [AppModule] (ViewModel-Definitionen, SavedStateHandle des Players); nur Datenbank,
+ * Repository und Netzwerkquellen werden durch In-Memory-Room und Fakes ersetzt.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36], application = ScreenshotTestApp::class, qualifiers = "de-rDE-w411dp-h891dp-port-xhdpi")
@@ -74,19 +85,38 @@ class AppNavHostTest {
         val context: Context = RuntimeEnvironment.getApplication()
         db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).allowMainThreadQueries().build()
         val repo = SubtitleRepository(context, db.subtitleFileDao(), SettingsRepository(context))
+        startKoin<CinemaSubApp> {
+            androidContext(context)
+            // Später geladene Module überschreiben die Definitionen aus AppModule
+            modules(
+                module {
+                    single { db }
+                    single { repo }
+                    single<TitleSearch> { FakeTitleSearch() }
+                    single<SubtitleSource> { FakeSubtitleSource() }
+                },
+            )
+        }
+        // Der Override muss greifen: sonst liefen die Tests gegen die echte Datei-DB und echte Netzquellen
+        val koin = GlobalContext.get()
+        assertSame(db, koin.get<AppDatabase>())
+        assertSame(repo, koin.get<SubtitleRepository>())
+        assertTrue(koin.get<TitleSearch>() is FakeTitleSearch)
+        assertTrue(koin.get<SubtitleSource>() is FakeSubtitleSource)
         shadowOf(context.contentResolver).registerInputStreamSupplier(Uri.parse(ScreenshotFixtures.SRT_URI)) {
             ScreenshotFixtures.SRT.byteInputStream()
         }
         rule.mainClock.autoAdvance = false
         rule.setContent {
             nav = rememberNavController()
-            CinemaTheme { AppNavHost(repo, nav) }
+            CinemaTheme { AppNavHost(nav) }
         }
         advance(300)
     }
 
     @After
     fun tearDown() {
+        stopKoin()
         db.close()
         ProxySelector.setDefault(previousProxySelector)
         assertTrue("Unerlaubter Netzwerkzugriff: $connectionAttempts", connectionAttempts.isEmpty())

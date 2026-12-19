@@ -2,7 +2,6 @@ package com.cinemasub.app.ui.home
 
 import android.net.Uri
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.cinemasub.app.data.LibraryFilter
 import com.cinemasub.app.data.LibraryQuery
@@ -19,7 +18,9 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import org.koin.core.annotation.KoinViewModel
 
+@KoinViewModel
 class HomeViewModel(private val repo: SubtitleRepository) : ViewModel() {
     /** Alle Dateien; `null`, solange Room noch nicht geantwortet hat (H-F1: kein Leer-Zustand beim Start). */
     val files: StateFlow<List<SubtitleFile>?> =
@@ -149,10 +150,5 @@ class HomeViewModel(private val repo: SubtitleRepository) : ViewModel() {
 
     fun setLanguage(file: SubtitleFile, code: String?) {
         viewModelScope.launch { repo.setLanguage(file.id, code) }
-    }
-
-    class Factory(private val repo: SubtitleRepository) : ViewModelProvider.Factory {
-        @Suppress("UNCHECKED_CAST")
-        override fun <T : ViewModel> create(modelClass: Class<T>): T = HomeViewModel(repo) as T
     }
 }
