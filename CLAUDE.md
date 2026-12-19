@@ -37,7 +37,7 @@ Die installierte App `com.cinemasub.app` auf dem Handy enthält echte Nutzerdate
 ### Foundations
 
 - `androidx.compose.material3` ist die Basis; Compose-Versionen kommen aus dem BOM, alle anderen aus `gradle/libs.versions.toml`.
-- Farben, Formen und Schriften kommen nur aus `AppTheme` bzw. `MaterialTheme` (`ui/Theme.kt`). Keine neuen `Color(0xFF…)`-, `Color.White/Black`-, `fontSize`/`sp`- oder Radius-Literale in Screens.
+- Farben, Formen und Schriften kommen nur aus `AppTheme`, `MaterialTheme`, `CinemaType` und `PlayerColors`/`SubtitleColors` (`ui/Theme.kt`, `ui/theme/`). Keine neuen `Color(0xFF…)`-, `Color.White/Black`-, `fontSize`/`sp`- oder Radius-Literale in Screens.
 - Das Material-Baseline-Theme (Violett, Roboto, Pillenform) ist tabu. Dynamic Color bleibt aus.
 - Icons sind Vektor-Icons mit `contentDescription`, keine Emoji oder Unicode-Zeichen als Icon-Ersatz.
 - Jedes Bedienelement hat mindestens 48 dp Trefferfläche und eine Rolle bzw. Beschriftung für TalkBack.
@@ -74,28 +74,54 @@ Neue Abhängigkeiten nur über `gradle/libs.versions.toml` bzw. das Compose-BOM.
 
 ## Design-Tokens „Cinema Noir / Projektor-Cyan"
 
-Quelle: `app/src/main/java/com/cinemasub/app/ui/Theme.kt` (`AppTheme`, `CinemaTheme`, `cinemaBackground()`). Schwesterlinie zu MyWatchlist (Noir + Bernsteingold): gleiche Schriften, gleiche Flächenabstufung, kühles Cyan statt Gold. Die App ist immer dunkel.
+Quelle: `app/src/main/java/com/cinemasub/app/ui/Theme.kt` (`AppTheme`, `CinemaTheme`, `cinemaBackground()`) und `ui/theme/` (`Color.kt`: `CinemaColorScheme`, `PlayerColors`, `SubtitleColors`; `Type.kt`: `CinemaTypography`, `CinemaType`; `Shape.kt`: `CinemaShapes`). Schwesterlinie zu MyWatchlist (Noir + Bernsteingold): gleiche Schriften, gleiche Flächenabstufung, kühles Cyan statt Gold. Die App ist immer dunkel.
 
 | Token | Wert | Material-Rolle |
 | --- | --- | --- |
-| `DarkBg` | `#090C12` | `background`, `onPrimary` |
-| `DarkSurface` | `#121722` | `surface` |
-| `DarkSurface2` | `#1D2433` | `surfaceVariant`, `secondaryContainer` |
-| `Accent` (Projektor-Cyan) | `#56C7D8` | `primary` |
-| `AccentBright` | `#9BE8F2` | `secondary` |
+| `DarkBg` | `#090C12` | `background`, `onPrimary`, `onSecondary`, `onTertiary`, `onError`, `surfaceDim`, `surfaceContainerLowest` |
+| `DarkSurface` | `#121722` | `surface`, `surfaceContainerLow`, `surfaceContainer` |
+| `DarkSurface2` | `#1D2433` | `surfaceVariant`, `secondaryContainer`, `surfaceContainerHigh(est)`, `surfaceBright`, `inverseSurface` |
+| `Accent` (Projektor-Cyan) | `#56C7D8` | `primary`, `inversePrimary`, `surfaceTint` |
+| `AccentBright` | `#9BE8F2` | `secondary`, `tertiary`, `onPrimaryContainer`, `onTertiaryContainer` |
+| `AccentContainer` | `#263E4D` (Akzent 16 % auf `DarkSurface2`) | `primaryContainer`, `tertiaryContainer` |
+| `AccentTint` | `#56C7D8` @ 16 % | Plaketten auf Karten (`Tag`) |
 | `Hairline` | `#56C7D8` @ 20 % | Trennlinien, Rahmen |
-| `TextPrimary` | `#E8EEF4` | `onBackground`, `onSurface` |
+| `HairlineOpaque` | `#203A46` (`Hairline` auf `DarkSurface`) | `outlineVariant` |
+| `TextPrimary` | `#E8EEF4` | `onBackground`, `onSurface`, `onSecondaryContainer`, `inverseOnSurface` |
 | `TextSecondary` | `#8A97A8` | `onSurfaceVariant` |
-| `TextTertiary` | `#3F4856` | `outline` |
-| Hintergrund | Verlauf `#111624` → `#0A0D14` → `#06080C` | `cinemaBackground()` |
+| `TextTertiary` | `#3F4856` | Fußnoten, deaktiviert (nicht mehr `outline`) |
+| `Outline` | `#667388` | `outline` (Feldrahmen, Umrandungs-Buttons, Switch) |
+| `Error` / `ErrorContainer` / `OnErrorContainer` | `#F2A19B` / `#4A1C1C` / `#FFDAD6` | `error`, `errorContainer`, `onErrorContainer` |
+| Scrim | Schwarz | `scrim` |
+| `BgTop` → `BgMid` → `BgBottom` | Verlauf `#111624` → `#0A0D14` → `#06080C` | `cinemaBackground()` |
+| `PlayerColors` | `screen` Schwarz (E4 offen), `onScrim` Weiß, `onScrimDim/Muted/Soft/Hint` (Weiß 40/55/60/70 %), `controlFill` (Weiß 12 %), `controlFillStrong` (25 %), `skipFlash` (16 %), `controlPressed` `#2B3548`, `scrimStrong/Top/Soft` (Schwarz 90/85/55 %), `pill` (60 %), `hudSurface` `#CC222222`, `unlockFill` `#222222` | Player, schwebendes Fenster, Untertitel-Vorschau |
+| `SubtitleColors.edge` | Schwarz | Kontur und Schatten des Untertitels |
 | Display-Schrift | Bebas Neue | Titel |
 | Body-Schrift | Barlow (Regular bis Bold) | Fließtext |
 | Mono-Schrift | Space Mono | Zeiten, Offsets, Daten, Labels |
 
+Schriftrollen (`CinemaTypography`; Material-Komponenten lesen sie direkt):
+
+| Rolle | Stil | Einsatz |
+| --- | --- | --- |
+| `displayLarge` | Bebas 96 | Countdown |
+| `headlineLarge` / `headlineMedium` | Bebas 30 / 28, Laufweite 2 | Titel der TopAppBar |
+| `headlineSmall` | Bebas 24 | Dialog- und Panel-Titel, leere Zustände |
+| `titleLarge` | Bebas 22, Laufweite 1 | Abschnittstitel |
+| `titleMedium` / `titleSmall` | Barlow SemiBold 17 / Medium 15 | Kartentitel, Beschriftungen |
+| `bodyLarge` / `bodyMedium` / `bodySmall` | Barlow 16 / 14 / 12 | Fließtext, Dialogtext |
+| `labelLarge` | Barlow Medium 14 | Buttons, Chips, Menüs |
+| `labelMedium` / `labelSmall` | Space Mono 11 / 10 | Jahr, Zähler, Fortschritt |
+
+Ohne passende Material-Rolle: `CinemaType` (`cardTitle`, `bodyXLarge`, `bodyCompact`, `caption`, `captionSmall`, `monoAction`, `monoBadge`, `monoOverline`, `monoClock`, `monoBody`, `monoCaps`, `monoStrong`, `monoValue`).
+
+Formen (`CinemaShapes`): `extraSmall` 6 dp (Plaketten, Menüs, Textfelder), `small` 12 dp (Buttons, Chips, Player-Knöpfe), `medium` 16 dp (Karten, Abschnitte, FAB, Poster), `large`/`extraLarge` 20 dp (Panels, Dialoge, Pillen), Kreise `CircleShape`. Teilrundungen: `shapes.medium.start()`, `shapes.large.top()`. Material-Buttons bekommen `shape = MaterialTheme.shapes.small` (ihr Standard ist die Pillenform).
+
 Regeln dazu:
 
 - Eine Akzentfarbe (Cyan). Sie markiert die Hauptaktion eines Screens und Werte, die vom Standard abweichen (Offset ungleich 0, Tempo ungleich 1×).
-- `Typography`, `Shapes` und Scrim-Farben für den Player werden in Phase 3 aus den bestehenden Werten als Tokens angelegt; bis dahin keine neuen Literale.
+- Farb-, Schrift- und Radius-Literale (`Color(0x…)`, `Color.White/Black`, `sp`, `RoundedCornerShape(x.dp)`) stehen nur in `ui/Theme.kt` und `ui/theme/`. Screens nehmen `MaterialTheme.colorScheme/typography/shapes`, `AppTheme`, `CinemaType`, `PlayerColors`. Neue Werte erst als Token anlegen. Ausnahmen bis Phase 4: Schriftgrößen von Unicode-/Emoji-Platzhaltern (werden Vektor-Icons) und die Untertitelgröße (Nutzerwert).
+- `cs_bg` in `res/values/colors.xml` ist der Fensterhintergrund vor Compose und muss `AppTheme.DarkBg` entsprechen (`ThemeTokenTest`).
 - Der Untertiteltext richtet sich nach den Darstellungs-Einstellungen des Nutzers (`AppSettings`, `SubtitleText.kt`).
 
 ## Screenshots
