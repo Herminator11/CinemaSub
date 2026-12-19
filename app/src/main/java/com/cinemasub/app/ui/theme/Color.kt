@@ -53,3 +53,51 @@ val CinemaColorScheme = darkColorScheme(
     outlineVariant = AppTheme.HairlineOpaque,
     scrim = Color.Black,
 )
+
+/**
+ * Player-Farben: Inhalte liegen auf reinem Schwarz und auf Scrims, nicht auf einer Material-Fläche.
+ * Werte 1:1 wie vor Phase 3. Offen: E4 (Schwarz oder DarkBg als `screen`), Zusammenführen der Alpha-Stufen und
+ * `onScrim` = TextPrimary statt Weiß (design-review B2) – beides ändert das Bild und gehört in Phase 4.
+ */
+object PlayerColors {
+    /** Hintergrund von Player, schwebendem Fenster und Untertitel-Vorschau (OLED-Schwarz, Entscheidung E4 offen). */
+    val screen = Color.Black
+
+    /** Standard-Text und Symbole auf Schwarz bzw. Scrim. */
+    val onScrim = Color.White
+    /** Gedimmte Uhr, wenn die Steuerung ausgeblendet ist. */
+    val onScrimDim = Color.White.copy(alpha = 0.4f)
+    /** Untertitel-Nummer unter dem Text. */
+    val onScrimMuted = Color.White.copy(alpha = 0.55f)
+    /** Gesamtlänge neben dem Zeitstrahl. */
+    val onScrimSoft = Color.White.copy(alpha = 0.6f)
+    /** Hinweis im gesperrten Zustand. */
+    val onScrimHint = Color.White.copy(alpha = 0.7f)
+
+    /** Füllung von Chips und Sprungknöpfen. */
+    val controlFill = Color.White.copy(alpha = 0.12f)
+    /** Sprungknopf gedrückt; inaktiver Teil des Zeitstrahls. */
+    val controlFillStrong = Color.White.copy(alpha = 0.25f)
+    /** Kreis der Doppeltipp-Anzeige. */
+    val skipFlash = Color.White.copy(alpha = 0.16f)
+    /** Gedrückter Zustand von Sync-/Tempo-Knöpfen (deckend). */
+    val controlPressed = Color(0xFF2B3548)
+
+    /** Verlauf hinter der unteren Steuerung. */
+    val scrimStrong = Color.Black.copy(alpha = 0.9f)
+    /** Verlauf hinter der oberen Leiste. */
+    val scrimTop = Color.Black.copy(alpha = 0.85f)
+    /** Abdunklung hinter Panels. */
+    val scrimSoft = Color.Black.copy(alpha = 0.55f)
+    /** Pille der Tempo-Anzeige beim Halten. */
+    val pill = Color.Black.copy(alpha = 0.6f)
+    /** Helligkeitsanzeige. */
+    val hudSurface = Color(0xCC222222)
+    /** Entsperr-Knopf. */
+    val unlockFill = Color(0xFF222222)
+}
+
+/** Untertitel: Kontur und Schatten. Textfarbe und Größe sind Nutzerwerte aus AppSettings. */
+object SubtitleColors {
+    val edge = Color.Black
+}
