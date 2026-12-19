@@ -3,6 +3,8 @@ import java.util.Properties
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")
+    // Typsichere Routen für navigation-compose (@Serializable)
+    id("org.jetbrains.kotlin.plugin.serialization")
     id("com.google.devtools.ksp")
     id("io.insert-koin.compiler.plugin")
 }
@@ -85,6 +87,7 @@ dependencies {
     implementation(project(":feature:player"))
     implementation(project(":core:common"))
     implementation(project(":core:data"))
+    implementation(libs.androidx.navigation.compose)
     implementation(libs.koin.android)
     implementation(libs.koin.annotations)
     implementation(libs.coil.compose)
