@@ -8,14 +8,10 @@ import android.os.Looper
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
-import androidx.compose.ui.test.longClick
-import androidx.compose.ui.test.onRoot
-import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -46,7 +42,6 @@ import org.junit.After
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
-import org.junit.Test
 import org.junit.rules.ExternalResource
 import org.junit.runner.RunWith
 import org.robolectric.ParameterizedRobolectricTestRunner
@@ -61,20 +56,39 @@ import java.net.Proxy
 import java.net.ProxySelector
 import java.net.SocketAddress
 import java.net.URI
+import java.util.TimeZone
+
+/** Klartext-Beschriftungen, über die die Tests die Zustände herstellen. Ändert die UI einen Text, wird er nur hier angepasst. */
+object Sel {
+    const val SEARCH_TITLE = "UNTERTITEL FINDEN"
+    const val SETTINGS_TITLE = "EINSTELLUNGEN"
+    const val SYNC_CHIP = "Sync"
+    const val SYNC_PANEL = "SYNCHRONISATION"
+    const val SPEED_CHIP = "1×"
+    const val SPEED_PANEL = "Wiedergabegeschwindigkeit"
+    const val LOCK_CHIP = "Sperren"
+    const val LOCKED_HINT = "Gesperrt"
+    const val PLAYER_ERROR = "Datei kann nicht gelesen werden"
+    const val MENU_LAST_ITEM = "Aus Liste entfernen"
+    const val MENU_CARD = "Chihiros Reise ins Zauberland"
+    const val HOME_FIRST_CARD = "Mein Nachbar Totoro"
+    const val EPISODE = "Ankunft"
+    const val ERROR_FILE_ID = "chihiro" // Eintrag ohne lesbare Datei dahinter
+}
 
 /**
- * Rendert die heutigen Screens auf der JVM (Robolectric + Roborazzi) und speichert sie als PNG.
+ * Gemeinsame Basis der Screenshot-Tests: Robolectric + Roborazzi auf der JVM, hoch und quer.
  * Zielordner: System-Property "screenshots.dir" (Gradle: -Pscreenshots.dir=…), sonst app/build/screenshots.
- * Die Dateinamen sind in jedem Stand gleich ("<zustand>-<hoch|quer>.png"), damit A und B vergleichbar sind.
+ * Dateinamen: "<zustand>-<hoch|quer>.png", in jedem Stand gleich, damit A und B vergleichbar sind.
  *
  * Kein Netzwerk: Alle Testdaten gelten als "geprüft" (kein TMDB-Abgleich beim Start), Poster liefert eine Coil-Fake-Engine,
- * und ein ProxySelector meldet jeden Verbindungsversuch, der den Test fehlschlagen lässt.
+ * und ein ProxySelector leitet jeden Verbindungsversuch ins Leere (127.0.0.1:9) und lässt den Test danach fehlschlagen.
  */
 @OptIn(ExperimentalRoborazziApi::class, ExperimentalCoilApi::class, DelicateCoilApi::class)
 @RunWith(ParameterizedRobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [36], application = ScreenshotTestApp::class)
-class ScreenshotTest(private val device: String, private val qualifiers: String) {
+abstract class ScreenshotHarness(private val device: String, private val qualifiers: String) {
 
     companion object {
         @JvmStatic
@@ -95,18 +109,21 @@ class ScreenshotTest(private val device: String, private val qualifiers: String)
     @get:Rule(order = 1)
     val rule = createAndroidComposeRule<ComponentActivity>()
 
-    private lateinit var db: AppDatabase
-    private lateinit var repo: SubtitleRepository
+    protected lateinit var db: AppDatabase
+    protected lateinit var repo: SubtitleRepository
     private val connectionAttempts = mutableListOf<String>()
     private var previousProxySelector: ProxySelector? = null
+    private var previousTimeZone: TimeZone? = null
 
     @Before
     fun setUp() {
+        previousTimeZone = TimeZone.getDefault()
+        TimeZone.setDefault(TimeZone.getTimeZone("UTC"))
         previousProxySelector = ProxySelector.getDefault()
         ProxySelector.setDefault(object : ProxySelector() {
             override fun select(uri: URI?): List<Proxy> {
                 connectionAttempts += uri.toString()
-                return listOf(Proxy.NO_PROXY)
+                return listOf(Proxy(Proxy.Type.HTTP, InetSocketAddress("127.0.0.1", 9))) // Discard-Port: nichts verlässt den Rechner
             }
             override fun connectFailed(uri: URI?, sa: SocketAddress?, ioe: IOException?) {}
         })
@@ -126,7 +143,9 @@ class ScreenshotTest(private val device: String, private val qualifiers: String)
     @After
     fun tearDown() {
         db.close()
+        SingletonImageLoader.reset()
         ProxySelector.setDefault(previousProxySelector)
+        TimeZone.setDefault(previousTimeZone)
         assertTrue("Unerlaubter Netzwerkzugriff im Screenshot-Test: $connectionAttempts", connectionAttempts.isEmpty())
     }
 
@@ -141,32 +160,43 @@ class ScreenshotTest(private val device: String, private val qualifiers: String)
         SingletonImageLoader.setUnsafe(ImageLoader.Builder(context).components { add(engine) }.build())
     }
 
-    private fun seed() = runBlocking { ScreenshotFixtures.files.forEach { db.subtitleFileDao().insert(it) } }
+    protected fun seed() = runBlocking { ScreenshotFixtures.files.forEach { db.subtitleFileDao().insert(it) } }
 
-    private fun showHome() = rule.setContent {
+    /** Die Suche zeigt ohne API-Keys nur einen Hinweistext; dann wäre das Bild vom Rechner abhängig. */
+    protected fun requireApiKeys() {
+        check(BuildConfig.TMDB_API_KEY.isNotBlank() && BuildConfig.SUBDL_API_KEY.isNotBlank()) {
+            "API-Keys in local.properties fehlen – suche-start würde den Hinweistext zeigen"
+        }
+    }
+
+    // --- Screens ---
+
+    protected fun showHome() = rule.setContent {
         CinemaTheme { HomeScreen(viewModel(factory = HomeViewModel.Factory(repo)), onOpen = {}, onFind = {}, onSettings = {}) }
     }
 
-    private fun showFind() = rule.setContent {
+    protected fun showFind() = rule.setContent {
         CinemaTheme { FindSubtitlesScreen(viewModel(factory = FindSubtitlesViewModel.Factory(repo)), onBack = {}, onOpen = {}) }
     }
 
-    private fun showSettings() = rule.setContent {
+    protected fun showSettings() = rule.setContent {
         CinemaTheme { SettingsScreen(viewModel(factory = SettingsViewModel.Factory(repo)), onBack = {}) }
     }
 
-    private fun showPlayer(id: String) = rule.setContent {
+    protected fun showPlayer(id: String) = rule.setContent {
         CinemaTheme { PlayerScreen(viewModel(key = id, factory = PlayerViewModel.Factory(repo, id)), onExit = {}) }
     }
 
-    private fun labelled(label: String): SemanticsMatcher = hasText(label) or hasContentDescription(label)
+    // --- Zeit, Suche, Aufnahme ---
 
-    private fun exists(matcher: SemanticsMatcher) =
+    protected fun labelled(label: String): SemanticsMatcher = hasText(label) or hasContentDescription(label)
+
+    protected fun exists(matcher: SemanticsMatcher) =
         rule.onAllNodes(matcher, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
 
     /** Lässt Hintergrundarbeit (Room, Datei lesen) und die Compose-Uhr laufen, bis die Bedingung gilt. */
-    private fun settle(until: () -> Boolean) {
-        val deadline = System.currentTimeMillis() + 15_000
+    protected fun settle(until: () -> Boolean) {
+        val deadline = System.currentTimeMillis() + 30_000
         while (true) {
             shadowOf(Looper.getMainLooper()).idle()
             rule.mainClock.advanceTimeByFrame()
@@ -181,7 +211,7 @@ class ScreenshotTest(private val device: String, private val qualifiers: String)
      * Zustandsänderungen werden über den Main-Looper an Compose gemeldet. Deshalb in Einzelbildern
      * vorrücken und den Looper vor jedem Bild abarbeiten, sonst wird nicht neu gezeichnet.
      */
-    private fun advance(ms: Long) {
+    protected fun advance(ms: Long) {
         repeat((ms / 16).toInt().coerceAtLeast(1)) {
             shadowOf(Looper.getMainLooper()).idle()
             rule.mainClock.advanceTimeByFrame()
@@ -189,16 +219,11 @@ class ScreenshotTest(private val device: String, private val qualifiers: String)
         shadowOf(Looper.getMainLooper()).idle()
     }
 
-    private fun capture(state: String) {
-        val dir = File(System.getProperty("screenshots.dir") ?: "build/screenshots").apply { mkdirs() }
-        captureScreenRoboImage(File(dir, "$state-$device.png").path)
-    }
-
     /**
      * Wischt die Liste nach oben, bis der Eintrag sichtbar ist (im Querformat liegen Karten außerhalb).
      * performScrollToNode wartet auf die Compose-Uhr und hängt bei abgeschaltetem autoAdvance, deshalb per Touch.
      */
-    private fun scrollTo(matcher: SemanticsMatcher) {
+    protected fun scrollTo(matcher: SemanticsMatcher) {
         val list = hasScrollToIndexAction() and SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)
         var tries = 0
         while (!exists(matcher)) {
@@ -209,125 +234,8 @@ class ScreenshotTest(private val device: String, private val qualifiers: String)
         advance(300)
     }
 
-    private fun showHomeWithList() {
-        seed()
-        showHome()
-        settle { exists(hasText("Mein Nachbar Totoro", substring = true)) }
-    }
-
-    // --- Home ---
-
-    @Test
-    fun homeEmpty() {
-        showHome()
-        advance(600)
-        capture("home-leer")
-    }
-
-    @Test
-    fun homeList() {
-        showHomeWithList()
-        capture("home-liste")
-    }
-
-    @Test
-    fun homeSeriesExpanded() {
-        showHomeWithList()
-        val series = hasText(ScreenshotFixtures.SERIES_TITLE, substring = true)
-        scrollTo(series)
-        rule.onNode(series).performClick()
-        advance(600)
-        scrollTo(hasText("Ankunft", substring = true)) // Folgen liegen im Querformat unter dem Bildrand
-        capture("home-serie-offen")
-    }
-
-    @Test
-    fun homeMenu() {
-        showHomeWithList()
-        val card = hasText("Chihiros Reise ins Zauberland", substring = true)
-        scrollTo(card)
-        rule.onNode(card).performTouchInput { longClick() }
-        settle { exists(hasText("Aus Liste entfernen")) }
-        capture("home-menue")
-    }
-
-    // --- Suche und Einstellungen ---
-
-    @Test
-    fun find() {
-        showFind()
-        settle { exists(hasText("UNTERTITEL FINDEN")) }
-        capture("suche-start")
-    }
-
-    @Test
-    fun settings() {
-        showSettings()
-        settle { exists(hasText("EINSTELLUNGEN")) }
-        capture("einstellungen")
-    }
-
-    // --- Player ---
-
-    @Test
-    fun playerControls() {
-        seed()
-        showPlayer(ScreenshotFixtures.RESUME_ID)
-        settle { exists(labelled("Sync")) }
-        capture("player-steuerung")
-    }
-
-    @Test
-    fun playerReading() {
-        seed()
-        showPlayer(ScreenshotFixtures.RESUME_ID)
-        settle { exists(labelled("Sync")) }
-        advance(5_000) // Steuerung blendet sich nach 4 s aus
-        capture("player-lesen")
-    }
-
-    @Test
-    fun playerSync() {
-        seed()
-        showPlayer(ScreenshotFixtures.RESUME_ID)
-        settle { exists(labelled("Sync")) }
-        rule.onNode(labelled("Sync")).performClick()
-        settle { exists(hasText("SYNCHRONISATION")) }
-        advance(1_000)
-        capture("player-sync")
-    }
-
-    @Test
-    fun playerSpeed() {
-        seed()
-        showPlayer(ScreenshotFixtures.RESUME_ID)
-        settle { exists(labelled("Sync")) }
-        rule.onNode(labelled("1×")).performClick()
-        settle { exists(hasText("Wiedergabegeschwindigkeit")) }
-        advance(1_000)
-        capture("player-tempo")
-    }
-
-    @Test
-    fun playerLocked() {
-        seed()
-        showPlayer(ScreenshotFixtures.RESUME_ID)
-        settle { exists(labelled("Sperren")) }
-        rule.onNode(labelled("Sperren")).performClick()
-        advance(600)
-        rule.onRoot().performTouchInput { click(center) } // Tippen zeigt den Entsperr-Hinweis
-        settle { exists(hasText("Gesperrt", substring = true)) }
-        capture("player-gesperrt")
-    }
-
-    @Test
-    fun playerError() {
-        // Eintrag existiert, die Datei dahinter nicht: "nicht lesbare Datei"
-        runBlocking {
-            db.subtitleFileDao().insert(ScreenshotFixtures.files.first { it.id == "chihiro" })
-        }
-        showPlayer("chihiro")
-        settle { exists(hasText("Datei kann nicht gelesen werden", substring = true)) }
-        capture("player-fehler")
+    protected fun capture(state: String) {
+        val dir = File(System.getProperty("screenshots.dir") ?: "build/screenshots").apply { mkdirs() }
+        captureScreenRoboImage(File(dir, "$state-$device.png").path)
     }
 }

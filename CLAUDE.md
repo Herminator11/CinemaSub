@@ -100,4 +100,4 @@ Regeln dazu:
 
 ## Screenshots
 
-`./gradlew :app:testDebugUnitTest --tests "*ScreenshotTest*" -Pscreenshots.dir="$PWD/ab-test/screenshots/b"` rendert alle Zustände (Home, Suche, Einstellungen, Player; hoch und quer) auf der JVM (Robolectric + Roborazzi), ohne Emulator und ohne Netzwerk. Vorher-Stand: `ab-test/screenshots/a/`. Nach UI-Änderungen die Bilder ansehen. Details: `ab-test/README.md`.
+`./gradlew :app:testDebugUnitTest --tests "*ScreenshotTest*" -Pscreenshots.dir="$PWD/ab-test/screenshots/b"` rendert alle Zustände (Home, Suche, Einstellungen, Player; hoch und quer) auf der JVM (Robolectric + Roborazzi), ohne Emulator und ohne Netzwerk (die API-Keys in `local.properties` müssen gesetzt sein, sonst bricht der Suche-Test mit Meldung ab). Vorher-Stand: `ab-test/screenshots/a/`. Nach UI-Änderungen die Bilder ansehen. Details: `ab-test/README.md`.
