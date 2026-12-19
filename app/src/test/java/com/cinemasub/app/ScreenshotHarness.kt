@@ -31,8 +31,8 @@ import com.cinemasub.app.ui.FindSubtitlesScreen
 import com.cinemasub.app.ui.FindSubtitlesViewModel
 import com.cinemasub.app.ui.HomeScreen
 import com.cinemasub.app.ui.HomeViewModel
-import com.cinemasub.app.ui.PlayerScreen
-import com.cinemasub.app.ui.PlayerViewModel
+import com.cinemasub.app.ui.player.PlayerScreen
+import com.cinemasub.app.ui.player.PlayerViewModel
 import com.cinemasub.app.ui.SettingsScreen
 import com.cinemasub.app.ui.SettingsViewModel
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi

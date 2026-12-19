@@ -1,4 +1,4 @@
-package com.cinemasub.app.ui
+package com.cinemasub.app.ui.player
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider

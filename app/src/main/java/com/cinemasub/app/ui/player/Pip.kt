@@ -1,4 +1,4 @@
-package com.cinemasub.app.ui
+package com.cinemasub.app.ui.player
 
 import android.app.Activity
 import android.app.PendingIntent
