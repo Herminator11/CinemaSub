@@ -32,7 +32,8 @@ val CinemaColorScheme = darkColorScheme(
     onSurface = AppTheme.TextPrimary,
     surfaceVariant = AppTheme.DarkSurface2,
     onSurfaceVariant = AppTheme.TextSecondary,
-    surfaceTint = AppTheme.Accent,
+    // Gleich surface: keine Cyan-Tönung von Flächen mit tonalElevation (Menü, Sheet, Dialog)
+    surfaceTint = AppTheme.DarkSurface,
     surfaceDim = AppTheme.DarkBg,
     surfaceBright = AppTheme.DarkSurface2,
     surfaceContainerLowest = AppTheme.DarkBg,
@@ -52,6 +53,20 @@ val CinemaColorScheme = darkColorScheme(
     outline = AppTheme.Outline,
     outlineVariant = AppTheme.HairlineOpaque,
     scrim = Color.Black,
+
+    // Fixed-Rollen (Expressive-Komponenten): ebenfalls auf Theme-Werte, damit keine Baseline-Rolle übrig bleibt
+    primaryFixed = AppTheme.AccentBright,
+    primaryFixedDim = AppTheme.Accent,
+    onPrimaryFixed = AppTheme.DarkBg,
+    onPrimaryFixedVariant = AppTheme.DarkSurface2,
+    secondaryFixed = AppTheme.DarkSurface2,
+    secondaryFixedDim = AppTheme.DarkSurface,
+    onSecondaryFixed = AppTheme.TextPrimary,
+    onSecondaryFixedVariant = AppTheme.TextSecondary,
+    tertiaryFixed = AppTheme.AccentBright,
+    tertiaryFixedDim = AppTheme.Accent,
+    onTertiaryFixed = AppTheme.DarkBg,
+    onTertiaryFixedVariant = AppTheme.DarkSurface2,
 )
 
 /**
