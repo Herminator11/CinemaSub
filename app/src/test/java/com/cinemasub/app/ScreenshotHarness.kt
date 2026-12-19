@@ -31,8 +31,8 @@ import com.cinemasub.app.data.TmdbClient
 import com.cinemasub.app.ui.CinemaTheme
 import com.cinemasub.app.ui.HomeScreen
 import com.cinemasub.app.ui.HomeViewModel
-import com.cinemasub.app.ui.PlayerScreen
-import com.cinemasub.app.ui.PlayerViewModel
+import com.cinemasub.app.ui.player.PlayerScreen
+import com.cinemasub.app.ui.player.PlayerViewModel
 import com.cinemasub.app.ui.search.FindState
 import com.cinemasub.app.ui.search.SearchActions
 import com.cinemasub.app.ui.search.SearchScreen
@@ -66,9 +66,9 @@ object Sel {
     const val SEARCH_TITLE = "UNTERTITEL FINDEN"
     const val SETTINGS_TITLE = "EINSTELLUNGEN"
     const val SYNC_CHIP = "Sync"
-    const val SYNC_PANEL = "SYNCHRONISATION"
+    const val SYNC_PANEL = "Offset zurücksetzen"
     const val SPEED_CHIP = "1×"
-    const val SPEED_PANEL = "Wiedergabegeschwindigkeit"
+    const val SPEED_PANEL = "0.5×"
     const val LOCK_CHIP = "Sperren"
     const val LOCKED_HINT = "Gesperrt"
     const val PLAYER_ERROR = "Datei kann nicht gelesen werden"

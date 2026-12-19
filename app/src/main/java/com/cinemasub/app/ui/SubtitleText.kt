@@ -11,6 +11,7 @@ import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -52,8 +53,9 @@ fun SubtitleText(text: String, settings: AppSettings, fontSizeSp: Float, modifie
         SubtitleOutline.OUTLINE -> {
             val strokePx = with(LocalDensity.current) { (fontSizeSp * OUTLINE_WIDTH_FACTOR).sp.toPx() }
             Box(modifier) {
+                // Nur Zeichnung: TalkBack soll den Text nicht doppelt lesen (P-E6)
                 Text(
-                    text, Modifier.fillMaxWidth(), color = SubtitleColors.edge,
+                    text, Modifier.fillMaxWidth().clearAndSetSemantics {}, color = SubtitleColors.edge,
                     style = base.copy(drawStyle = Stroke(width = strokePx, join = StrokeJoin.Round)),
                 )
                 Text(text, Modifier.fillMaxWidth(), color = color, style = base)

@@ -1,4 +1,4 @@
-package com.cinemasub.app.ui
+package com.cinemasub.app.ui.player
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -20,6 +20,9 @@ const val MIN_FONT = 24
 const val MAX_FONT = 80
 const val DEFAULT_BRIGHTNESS = 15
 
+/** Warum der Player nicht öffnen kann; den Text wählt der Screen aus den Ressourcen (P-E12). */
+enum class PlayerError { FILE_NOT_FOUND, FILE_UNREADABLE }
+
 class PlayerViewModel(private val repo: SubtitleRepository, private val fileId: String) : ViewModel() {
 
     val settings = repo.settings.settings
@@ -32,8 +35,8 @@ class PlayerViewModel(private val repo: SubtitleRepository, private val fileId: 
 
     private val _loaded = MutableStateFlow(false)
     val loaded: StateFlow<Boolean> = _loaded
-    private val _error = MutableStateFlow<String?>(null)
-    val error: StateFlow<String?> = _error
+    private val _error = MutableStateFlow<PlayerError?>(null)
+    val error: StateFlow<PlayerError?> = _error
 
     private val _title = MutableStateFlow("")
     val title: StateFlow<String> = _title
@@ -77,7 +80,7 @@ class PlayerViewModel(private val repo: SubtitleRepository, private val fileId: 
             _loaded.value = false
             _error.value = null
             val f = repo.get(fileId)
-            if (f == null) { _error.value = "Datei nicht gefunden"; return@launch }
+            if (f == null) { _error.value = PlayerError.FILE_NOT_FOUND; return@launch }
             try {
                 val loadedEntries = repo.load(f)
                 // Erst die Hilfstabelle, dann die Liste: beide müssen für publish() zusammenpassen
@@ -85,7 +88,7 @@ class PlayerViewModel(private val repo: SubtitleRepository, private val fileId: 
                 entries = loadedEntries
             } catch (e: Exception) {
                 if (e is kotlin.coroutines.cancellation.CancellationException) throw e
-                _error.value = "Datei kann nicht gelesen werden – wurde sie verschoben oder gelöscht?"
+                _error.value = PlayerError.FILE_UNREADABLE
                 return@launch
             }
             _title.value = listOfNotNull(f.mediaTitle ?: f.name.substringBeforeLast('.'), f.episodeTitle).joinToString(" – ")
