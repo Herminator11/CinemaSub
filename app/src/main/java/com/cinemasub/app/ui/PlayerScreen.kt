@@ -39,7 +39,10 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import android.content.pm.ActivityInfo
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
+import com.cinemasub.app.ui.theme.CinemaType
+import com.cinemasub.app.ui.theme.PlayerColors
+import com.cinemasub.app.ui.theme.top
+
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -68,12 +71,11 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
 private val ControlBg = AppTheme.DarkSurface2
-private val ControlPressed = Color(0xFF2B3548)
 
 @Composable
 fun PlayerScreen(vm: PlayerViewModel, onExit: () -> Unit) {
     // Ohne Surface ist LocalContentColor schwarz – im Player gilt überall Weiß als Standard-Textfarbe.
-    CompositionLocalProvider(LocalContentColor provides Color.White) {
+    CompositionLocalProvider(LocalContentColor provides PlayerColors.onScrim) {
         PlayerContent(vm, onExit)
     }
 }
@@ -88,7 +90,7 @@ private fun PlayerContent(vm: PlayerViewModel, onExit: () -> Unit) {
     val error by vm.error.collectAsState()
 
     if (error != null) {
-        Column(Modifier.fillMaxSize().background(Color.Black).padding(32.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(Modifier.fillMaxSize().background(PlayerColors.screen).padding(32.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
             Text(error!!, textAlign = TextAlign.Center)
             Spacer(Modifier.height(16.dp))
             Button(shape = MaterialTheme.shapes.small, onClick = onExit) { Text("Zurück") }
@@ -96,7 +98,7 @@ private fun PlayerContent(vm: PlayerViewModel, onExit: () -> Unit) {
         return
     }
     if (!loaded) {
-        Box(Modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+        Box(Modifier.fillMaxSize().background(PlayerColors.screen), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
         return
     }
     CinemaPlayer(vm, onExit)
@@ -195,7 +197,7 @@ private fun CinemaPlayer(vm: PlayerViewModel, onExit: () -> Unit) {
         }
     }
 
-    Box(Modifier.fillMaxSize().background(Color.Black).safeDrawingPadding()) {
+    Box(Modifier.fillMaxSize().background(PlayerColors.screen).safeDrawingPadding()) {
         // Untertitel
         Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
             Spacer(Modifier.height(if (controlsVisible) 64.dp else 0.dp))
@@ -205,7 +207,7 @@ private fun CinemaPlayer(vm: PlayerViewModel, onExit: () -> Unit) {
                         (if (speed != 1f || boosting) " · ${if (boosting) formatSpeed(appSettings.boostSpeed) else formatSpeed(speed)}" else "") +
                         (if (running) "" else " · ⏸"),
                     Modifier.padding(top = 10.dp),
-                    fontFamily = AppTheme.Mono, fontSize = 12.sp, color = Color.White.copy(alpha = 0.4f),
+                    style = CinemaType.monoClock, color = PlayerColors.onScrimDim,
                 )
             }
             Box(
@@ -218,9 +220,9 @@ private fun CinemaPlayer(vm: PlayerViewModel, onExit: () -> Unit) {
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     if (countdown != null) {
-                        Text("FILM BEGINNT IN", fontFamily = AppTheme.Mono, fontSize = 14.sp, letterSpacing = 2.sp, color = AppTheme.TextSecondary)
+                        Text("FILM BEGINNT IN", style = CinemaType.monoCaps, color = AppTheme.TextSecondary)
                         Text(
-                            formatCountdown(countdown!!), fontFamily = AppTheme.Display, fontSize = 96.sp, color = AppTheme.Accent,
+                            formatCountdown(countdown!!), style = MaterialTheme.typography.displayLarge, color = AppTheme.Accent,
                         )
                     } else SubtitleText(
                         entry?.text ?: if (filmMs == 0L && !running) "Drücke ▶, sobald der Film beginnt." else "",
@@ -229,7 +231,7 @@ private fun CinemaPlayer(vm: PlayerViewModel, onExit: () -> Unit) {
                     Spacer(Modifier.height(18.dp))
                     Text(
                         entry?.let { "Untertitel #${it.id} · ${formatClock(it.startTimeMs)}" } ?: " ",
-                        fontSize = 14.sp, color = Color.White.copy(alpha = 0.55f),
+                        style = CinemaType.bodyCompact, color = PlayerColors.onScrimMuted,
                     )
                 }
             }
@@ -306,19 +308,19 @@ private fun CinemaPlayer(vm: PlayerViewModel, onExit: () -> Unit) {
             modifier = Modifier.align(if (streakDir < 0) Alignment.CenterStart else Alignment.CenterEnd),
         ) {
             Column(
-                Modifier.padding(horizontal = 28.dp).size(96.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.16f)),
+                Modifier.padding(horizontal = 28.dp).size(96.dp).clip(CircleShape).background(PlayerColors.skipFlash),
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
             ) {
-                Icon(skipIcon(streakDir < 0, appSettings.skipSeconds), null, tint = Color.White, modifier = Modifier.size(34.dp))
-                Text("${if (streakDir < 0) "−" else "+"}$streakTotal s", fontFamily = AppTheme.Mono, fontSize = 13.sp, color = Color.White)
+                Icon(skipIcon(streakDir < 0, appSettings.skipSeconds), null, tint = PlayerColors.onScrim, modifier = Modifier.size(34.dp))
+                Text("${if (streakDir < 0) "−" else "+"}$streakTotal s", style = CinemaType.monoBody, color = PlayerColors.onScrim)
             }
         }
 
         // 2×-Halten-Anzeige
         AnimatedVisibility(boosting, Modifier.align(Alignment.TopCenter).padding(top = 16.dp), enter = fadeIn(), exit = fadeOut()) {
             Text(
-                "▶▶  ${formatSpeed(appSettings.boostSpeed)}", Modifier.clip(RoundedCornerShape(20.dp)).background(Color.Black.copy(alpha = 0.6f)).padding(horizontal = 16.dp, vertical = 8.dp),
-                fontFamily = AppTheme.Mono, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = Color.White,
+                "▶▶  ${formatSpeed(appSettings.boostSpeed)}", Modifier.clip(MaterialTheme.shapes.large).background(PlayerColors.pill).padding(horizontal = 16.dp, vertical = 8.dp),
+                style = CinemaType.monoStrong, color = PlayerColors.onScrim,
             )
         }
 
@@ -327,11 +329,11 @@ private fun CinemaPlayer(vm: PlayerViewModel, onExit: () -> Unit) {
             Box(Modifier.fillMaxSize()) {
                 Box(
                     Modifier.align(Alignment.TopCenter).fillMaxWidth().height(110.dp)
-                        .background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.85f), Color.Transparent))),
+                        .background(Brush.verticalGradient(listOf(PlayerColors.scrimTop, Color.Transparent))),
                 )
                 Box(
                     Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(300.dp)
-                        .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.9f)))),
+                        .background(Brush.verticalGradient(listOf(Color.Transparent, PlayerColors.scrimStrong))),
                 )
                 TopBar(title, onBack = ::leave, modifier = Modifier.align(Alignment.TopCenter))
                 BottomControls(
@@ -356,14 +358,14 @@ private fun CinemaPlayer(vm: PlayerViewModel, onExit: () -> Unit) {
 
         // Sync-/Einstellungs-Panel
         if (showPanel && !locked) {
-            Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.55f)).clickable { showPanel = false })
+            Box(Modifier.fillMaxSize().background(PlayerColors.scrimSoft).clickable { showPanel = false })
             SettingsPanel(vm, offsetMs, fontSize, brightness, keepOn, speed, onClose = { showPanel = false },
                 modifier = Modifier.align(Alignment.BottomCenter))
         }
 
         // Geschwindigkeits-Auswahl
         if (showSpeed && !locked) {
-            Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.55f)).clickable { showSpeed = false })
+            Box(Modifier.fillMaxSize().background(PlayerColors.scrimSoft).clickable { showSpeed = false })
             SpeedPanel(speed, onPick = { vm.setSpeed(it); showSpeed = false }, modifier = Modifier.align(Alignment.BottomCenter))
         }
 
@@ -374,14 +376,14 @@ private fun CinemaPlayer(vm: PlayerViewModel, onExit: () -> Unit) {
             hudVisible = true; delay(900); hudVisible = false
         }
         AnimatedVisibility(hudVisible, Modifier.align(Alignment.CenterStart).padding(start = 24.dp), enter = fadeIn(), exit = fadeOut()) {
-            Text("☀ $brightness%", Modifier.background(Color(0xCC222222), RoundedCornerShape(12.dp)).padding(12.dp, 8.dp), fontSize = 18.sp)
+            Text("☀ $brightness%", Modifier.background(PlayerColors.hudSurface, MaterialTheme.shapes.small).padding(12.dp, 8.dp), style = CinemaType.bodyXLarge)
         }
 
         if (showTimer) TimerDialog(onStart = { vm.startCountdown(it); showTimer = false; controlsVisible = false }, onDismiss = { showTimer = false })
 
         // Schwebendes Fenster: nur Untertitel (oder Countdown), ohne Bedienelemente
         if (Pip.inPip) {
-            Box(Modifier.fillMaxSize().background(Color.Black).padding(8.dp), contentAlignment = Alignment.Center) {
+            Box(Modifier.fillMaxSize().background(PlayerColors.screen).padding(8.dp), contentAlignment = Alignment.Center) {
                 val text = if (countdown != null) formatCountdown(countdown!!) else entry?.text ?: ""
                 SubtitleText(text, appSettings, (fontSize * 0.36f).coerceIn(12f, 22f))
             }
@@ -397,7 +399,7 @@ private fun TopBar(title: String, onBack: () -> Unit, modifier: Modifier = Modif
         RoundIconButton(Icons.AutoMirrored.Rounded.ArrowBack, "Zurück", onBack)
         Text(
             title, Modifier.weight(1f).padding(horizontal = 8.dp),
-            fontFamily = AppTheme.Body, fontWeight = FontWeight.SemiBold, fontSize = 18.sp, color = Color.White,
+            style = CinemaType.bodyXLarge, fontWeight = FontWeight.SemiBold, color = PlayerColors.onScrim,
             maxLines = 1, overflow = TextOverflow.Ellipsis,
         )
     }
@@ -413,14 +415,14 @@ private fun BottomControls(
 ) {
     Column(modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(formatClock(filmMs), fontFamily = AppTheme.Mono, fontSize = 12.sp, color = Color.White)
+            Text(formatClock(filmMs), style = CinemaType.monoClock, color = PlayerColors.onScrim)
             Slider(
                 value = (filmMs.toFloat() / vm.lengthMs).coerceIn(0f, 1f),
                 onValueChange = { vm.seekTo((it * vm.lengthMs).toLong()); onTouch() },
                 modifier = Modifier.weight(1f).padding(horizontal = 8.dp),
-                colors = SliderDefaults.colors(thumbColor = Color.White, activeTrackColor = Color.White, inactiveTrackColor = Color.White.copy(alpha = 0.25f)),
+                colors = SliderDefaults.colors(thumbColor = PlayerColors.onScrim, activeTrackColor = PlayerColors.onScrim, inactiveTrackColor = PlayerColors.controlFillStrong),
             )
-            Text(formatClock(vm.lengthMs), fontFamily = AppTheme.Mono, fontSize = 12.sp, color = Color.White.copy(alpha = 0.6f))
+            Text(formatClock(vm.lengthMs), style = CinemaType.monoClock, color = PlayerColors.onScrimSoft)
         }
         Row(
             Modifier.fillMaxWidth().padding(vertical = 4.dp),
@@ -428,9 +430,9 @@ private fun BottomControls(
         ) {
             RepeatIconButton(skipIcon(true, skipSeconds), "$skipSeconds Sekunden zurück", { vm.seekBy(-skipSeconds * 1000L); onTouch() })
             Box(
-                Modifier.size(68.dp).clip(CircleShape).background(Color.White).clickable { vm.togglePlay(); onTouch() },
+                Modifier.size(68.dp).clip(CircleShape).background(PlayerColors.onScrim).clickable { vm.togglePlay(); onTouch() },
                 contentAlignment = Alignment.Center,
-            ) { Icon(if (running) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, if (running) "Pause" else "Start", tint = Color.Black, modifier = Modifier.size(40.dp)) }
+            ) { Icon(if (running) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, if (running) "Pause" else "Start", tint = PlayerColors.screen, modifier = Modifier.size(40.dp)) }
             RepeatIconButton(skipIcon(false, skipSeconds), "$skipSeconds Sekunden vor", { vm.seekBy(skipSeconds * 1000L); onTouch() })
         }
         FlowRow(
@@ -450,7 +452,7 @@ private fun BottomControls(
 @Composable
 private fun RoundIconButton(icon: ImageVector, description: String, onClick: () -> Unit) {
     Box(Modifier.size(48.dp).clip(CircleShape).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
-        Icon(icon, description, tint = Color.White, modifier = Modifier.size(26.dp))
+        Icon(icon, description, tint = PlayerColors.onScrim, modifier = Modifier.size(26.dp))
     }
 }
 
@@ -461,7 +463,7 @@ private fun RepeatIconButton(icon: ImageVector, description: String, onAction: (
     val action by rememberUpdatedState(onAction)
     var pressed by remember { mutableStateOf(false) }
     Box(
-        Modifier.size(52.dp).clip(CircleShape).background(if (pressed) Color.White.copy(alpha = 0.25f) else Color.White.copy(alpha = 0.12f))
+        Modifier.size(52.dp).clip(CircleShape).background(if (pressed) PlayerColors.controlFillStrong else PlayerColors.controlFill)
             .pointerInput(Unit) {
                 awaitEachGesture {
                     awaitFirstDown().consume()
@@ -478,29 +480,29 @@ private fun RepeatIconButton(icon: ImageVector, description: String, onAction: (
                 }
             },
         contentAlignment = Alignment.Center,
-    ) { Icon(icon, description, tint = Color.White, modifier = Modifier.size(30.dp)) }
+    ) { Icon(icon, description, tint = PlayerColors.onScrim, modifier = Modifier.size(30.dp)) }
 }
 
 @Composable
 private fun LabeledChip(icon: ImageVector, label: String, onClick: () -> Unit) {
     Row(
-        Modifier.clip(RoundedCornerShape(20.dp)).background(Color.White.copy(alpha = 0.12f)).clickable(onClick = onClick)
+        Modifier.clip(MaterialTheme.shapes.large).background(PlayerColors.controlFill).clickable(onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Icon(icon, null, tint = Color.White, modifier = Modifier.size(18.dp))
-        Text(label, fontFamily = AppTheme.Body, fontWeight = FontWeight.Medium, fontSize = 13.sp, color = Color.White, maxLines = 1)
+        Icon(icon, null, tint = PlayerColors.onScrim, modifier = Modifier.size(18.dp))
+        Text(label, style = CinemaType.caption, fontWeight = FontWeight.Medium, color = PlayerColors.onScrim, maxLines = 1)
     }
 }
 
 @Composable
 private fun SpeedPanel(current: Float, onPick: (Float) -> Unit, modifier: Modifier = Modifier) {
     Column(
-        modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp))
+        modifier.fillMaxWidth().clip(MaterialTheme.shapes.large.top())
             .background(AppTheme.DarkSurface).clickable(enabled = false) {}.padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text("Wiedergabegeschwindigkeit", fontFamily = AppTheme.Display, fontSize = 24.sp, color = Color.White)
+        Text("Wiedergabegeschwindigkeit", style = MaterialTheme.typography.headlineSmall, color = PlayerColors.onScrim)
         SPEEDS.chunked(4).forEach { row ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 row.forEach { v ->
@@ -518,19 +520,19 @@ private fun SettingsPanel(
     onClose: () -> Unit, modifier: Modifier,
 ) {
     Column(
-        modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp))
+        modifier.fillMaxWidth().clip(MaterialTheme.shapes.large.top())
             .background(AppTheme.DarkSurface).clickable(enabled = false) {}
             .verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("SYNCHRONISATION", Modifier.weight(1f), fontFamily = AppTheme.Display, fontSize = 26.sp, letterSpacing = 1.sp, color = AppTheme.TextPrimary)
+            Text("SYNCHRONISATION", Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall, color = AppTheme.TextPrimary)
             CinemaButton("Fertig", onClose)
         }
-        Text(formatOffset(offsetMs), Modifier.fillMaxWidth(), textAlign = TextAlign.Center, fontFamily = AppTheme.Mono, fontSize = 34.sp, fontWeight = FontWeight.Bold, color = AppTheme.Accent)
+        Text(formatOffset(offsetMs), Modifier.fillMaxWidth(), textAlign = TextAlign.Center, style = CinemaType.monoValue, color = AppTheme.Accent)
         Text(
             "Verschiebt die Untertitel gegenüber der Filmzeit. Positiv = Untertitel erscheinen früher.",
-            fontSize = 12.sp, color = AppTheme.TextSecondary, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(),
+            style = CinemaType.captionSmall, color = AppTheme.TextSecondary, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(),
         )
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             listOf("−5 s" to -5000L, "−1 s" to -1000L, "−0,1" to -100L, "+0,1" to 100L, "+1 s" to 1000L, "+5 s" to 5000L)
@@ -576,13 +578,13 @@ private fun CinemaButton(
     label: String, onClick: () -> Unit, modifier: Modifier = Modifier, highlighted: Boolean = false, minWidth: androidx.compose.ui.unit.Dp = 64.dp,
 ) {
     Box(
-        modifier.widthIn(min = minWidth).clip(RoundedCornerShape(12.dp))
+        modifier.widthIn(min = minWidth).clip(MaterialTheme.shapes.small)
             .background(if (highlighted) AppTheme.Accent else ControlBg)
             .clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 12.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(
-            label, fontFamily = AppTheme.Body, fontWeight = FontWeight.Medium, fontSize = 16.sp, maxLines = 1,
+            label, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, maxLines = 1,
             color = if (highlighted) AppTheme.DarkBg else AppTheme.TextPrimary,
         )
     }
@@ -595,8 +597,8 @@ private fun RepeatButton(label: String, onAction: () -> Unit, modifier: Modifier
     val action by rememberUpdatedState(onAction)
     var pressed by remember { mutableStateOf(false) }
     Box(
-        modifier.widthIn(min = minWidth).heightIn(min = 48.dp).clip(RoundedCornerShape(12.dp))
-            .background(if (pressed) ControlPressed else ControlBg)
+        modifier.widthIn(min = minWidth).heightIn(min = 48.dp).clip(MaterialTheme.shapes.small)
+            .background(if (pressed) PlayerColors.controlPressed else ControlBg)
             .pointerInput(Unit) {
                 awaitEachGesture {
                     val down = awaitFirstDown()
@@ -615,7 +617,7 @@ private fun RepeatButton(label: String, onAction: () -> Unit, modifier: Modifier
             }
             .padding(horizontal = hPad, vertical = 12.dp),
         contentAlignment = Alignment.Center,
-    ) { Text(label, fontFamily = AppTheme.Body, fontWeight = FontWeight.Medium, fontSize = 16.sp, maxLines = 1, color = AppTheme.TextPrimary) }
+    ) { Text(label, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, maxLines = 1, color = AppTheme.TextPrimary) }
 }
 
 /** Touch-Lock: schluckt alle Eingaben; Entsperren nur durch 1 s langes Halten des Schloss-Symbols. */
@@ -631,10 +633,10 @@ private fun LockOverlay(onUnlock: () -> Unit) {
     ) {
         AnimatedVisibility(hint || holding, Modifier.align(Alignment.BottomCenter).padding(bottom = 48.dp), enter = fadeIn(), exit = fadeOut()) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("Gesperrt – Schloss 1 s gedrückt halten", fontSize = 13.sp, color = Color.White.copy(alpha = 0.7f))
+                Text("Gesperrt – Schloss 1 s gedrückt halten", style = CinemaType.caption, color = PlayerColors.onScrimHint)
                 Spacer(Modifier.height(8.dp))
                 Box(
-                    Modifier.size(72.dp).clip(RoundedCornerShape(36.dp)).background(Color(0xFF222222))
+                    Modifier.size(72.dp).clip(CircleShape).background(PlayerColors.unlockFill)
                         .pointerInput(Unit) {
                             awaitEachGesture {
                                 awaitFirstDown().consume()
@@ -647,7 +649,7 @@ private fun LockOverlay(onUnlock: () -> Unit) {
                         },
                     contentAlignment = Alignment.Center,
                 ) {
-                    CircularProgressIndicator(progress = { progress }, Modifier.fillMaxSize(), color = Color.White, trackColor = Color.Transparent)
+                    CircularProgressIndicator(progress = { progress }, Modifier.fillMaxSize(), color = PlayerColors.onScrim, trackColor = Color.Transparent)
                     Text("🔒", fontSize = 28.sp)
                 }
             }
@@ -677,12 +679,12 @@ private fun TimerDialog(onStart: (Int) -> Unit, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = AppTheme.DarkSurface,
-        title = { Text("FILM BEGINNT IN …", fontFamily = AppTheme.Display, fontSize = 26.sp, color = AppTheme.TextPrimary) },
+        title = { Text("FILM BEGINNT IN …", style = MaterialTheme.typography.headlineSmall, color = AppTheme.TextPrimary) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
                     "Die Uhr startet automatisch – ideal für die Werbung vor dem Film.",
-                    fontFamily = AppTheme.Body, fontSize = 14.sp, color = AppTheme.TextSecondary,
+                    style = MaterialTheme.typography.bodyMedium, color = AppTheme.TextSecondary,
                 )
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf(5, 10, 15, 20, 25, 30).forEach { m -> CinemaButton("$m min", { onStart(m) }, minWidth = 72.dp) }

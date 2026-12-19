@@ -6,7 +6,10 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
+import com.cinemasub.app.ui.components.Tag
+import com.cinemasub.app.ui.theme.CinemaType
+import com.cinemasub.app.ui.theme.start
+
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -19,7 +22,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
@@ -56,7 +58,7 @@ fun FindSubtitlesScreen(vm: FindSubtitlesViewModel, onBack: () -> Unit, onOpen: 
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
             TopAppBar(
-                title = { Text("UNTERTITEL FINDEN", fontFamily = AppTheme.Display, fontSize = 28.sp, letterSpacing = 2.sp) },
+                title = { Text("UNTERTITEL FINDEN", style = MaterialTheme.typography.headlineMedium) },
                 navigationIcon = {
                     IconButton(onClick = { if (!vm.back()) onBack() }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Zurück") }
                 },
@@ -70,7 +72,7 @@ fun FindSubtitlesScreen(vm: FindSubtitlesViewModel, onBack: () -> Unit, onOpen: 
             if (!vm.configured) {
                 Text(
                     "Für die Suche fehlen die API-Keys für TMDB und SubDL in der local.properties.",
-                    Modifier.padding(24.dp), fontFamily = AppTheme.Body, color = AppTheme.TextSecondary,
+                    Modifier.padding(24.dp), style = MaterialTheme.typography.bodyLarge, color = AppTheme.TextSecondary,
                 )
                 return@Column
             }
@@ -121,7 +123,7 @@ fun FindSubtitlesScreen(vm: FindSubtitlesViewModel, onBack: () -> Unit, onOpen: 
                             Languages.all.forEach { (code, label) ->
                                 FilterChip(
                                     selected = code == state.language, onClick = { vm.setLanguage(code) },
-                                    label = { Text("${Languages.flag(code)}  $label", fontFamily = AppTheme.Body) },
+                                    label = { Text("${Languages.flag(code)}  $label", style = MaterialTheme.typography.labelLarge) },
                                     colors = FilterChipDefaults.filterChipColors(
                                         containerColor = AppTheme.DarkSurface, labelColor = AppTheme.TextSecondary,
                                         selectedContainerColor = AppTheme.Accent, selectedLabelColor = AppTheme.DarkBg,
@@ -141,7 +143,7 @@ fun FindSubtitlesScreen(vm: FindSubtitlesViewModel, onBack: () -> Unit, onOpen: 
                     item {
                         Text(
                             "Untertitel von SubDL · Titeldaten von TMDB",
-                            Modifier.fillMaxWidth().padding(top = 12.dp), fontFamily = AppTheme.Mono, fontSize = 10.sp,
+                            Modifier.fillMaxWidth().padding(top = 12.dp), style = MaterialTheme.typography.labelSmall,
                             color = AppTheme.TextTertiary,
                         )
                     }
@@ -154,22 +156,22 @@ fun FindSubtitlesScreen(vm: FindSubtitlesViewModel, onBack: () -> Unit, onOpen: 
 @Composable
 private fun Hint(title: String, text: String) {
     Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 40.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(title, fontFamily = AppTheme.Display, fontSize = 26.sp, color = AppTheme.TextPrimary)
+        Text(title, style = MaterialTheme.typography.headlineSmall, color = AppTheme.TextPrimary)
         Spacer(Modifier.height(6.dp))
-        Text(text, fontFamily = AppTheme.Body, color = AppTheme.TextSecondary)
+        Text(text, style = MaterialTheme.typography.bodyLarge, color = AppTheme.TextSecondary)
     }
 }
 
 @Composable
 private fun TitleRow(m: TmdbMatch, onClick: (() -> Unit)?) {
     Card(
-        shape = RoundedCornerShape(16.dp),
+        shape = MaterialTheme.shapes.medium,
         colors = CardDefaults.cardColors(containerColor = AppTheme.DarkSurface),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         modifier = Modifier.fillMaxWidth().height(110.dp).then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
     ) {
         Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
-            val shape = RoundedCornerShape(topStart = 16.dp, bottomStart = 16.dp)
+            val shape = MaterialTheme.shapes.medium.start()
             if (m.posterPath != null) {
                 AsyncImage(
                     model = "${TmdbClient.IMAGE_BASE}${m.posterPath}", contentDescription = m.title,
@@ -178,11 +180,11 @@ private fun TitleRow(m: TmdbMatch, onClick: (() -> Unit)?) {
             } else Box(Modifier.width(75.dp).fillMaxHeight().clip(shape).background(AppTheme.DarkSurface2), contentAlignment = Alignment.Center) { Text("🎬", fontSize = 26.sp) }
             Column(Modifier.weight(1f).padding(start = 14.dp, end = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
-                    m.title, fontFamily = AppTheme.Body, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = AppTheme.TextPrimary,
+                    m.title, style = MaterialTheme.typography.titleMedium, color = AppTheme.TextPrimary,
                     maxLines = 2, overflow = TextOverflow.Ellipsis,
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    m.year?.let { Text(it, fontFamily = AppTheme.Mono, fontSize = 11.sp, color = AppTheme.TextSecondary) }
+                    m.year?.let { Text(it, style = MaterialTheme.typography.labelMedium, color = AppTheme.TextSecondary) }
                     Tag(if (m.mediaType == "tv") "SERIE" else "FILM")
                 }
             }
@@ -190,22 +192,11 @@ private fun TitleRow(m: TmdbMatch, onClick: (() -> Unit)?) {
     }
 }
 
-@Composable
-private fun Tag(text: String, highlighted: Boolean = false) {
-    Surface(shape = RoundedCornerShape(6.dp), color = if (highlighted) AppTheme.Accent.copy(alpha = 0.16f) else AppTheme.DarkSurface2) {
-        Text(
-            text, fontFamily = AppTheme.Mono, fontSize = 9.sp, letterSpacing = 1.sp, fontWeight = FontWeight.Bold,
-            color = if (highlighted) AppTheme.AccentBright else AppTheme.TextSecondary,
-            modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
-        )
-    }
-}
-
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun SubtitleRow(s: SubdlSubtitle, busy: Boolean, enabled: Boolean, onClick: () -> Unit) {
     Card(
-        shape = RoundedCornerShape(14.dp),
+        shape = MaterialTheme.shapes.medium,
         colors = CardDefaults.cardColors(containerColor = AppTheme.DarkSurface),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         modifier = Modifier.fillMaxWidth().clickable(enabled = enabled, onClick = onClick),
@@ -213,16 +204,16 @@ private fun SubtitleRow(s: SubdlSubtitle, busy: Boolean, enabled: Boolean, onCli
         Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
-                    s.releaseName, fontFamily = AppTheme.Body, fontSize = 15.sp, fontWeight = FontWeight.Medium, color = AppTheme.TextPrimary,
+                    s.releaseName, style = MaterialTheme.typography.titleSmall, color = AppTheme.TextPrimary,
                     maxLines = 3, overflow = TextOverflow.Ellipsis,
                 )
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(Languages.flag(s.language), fontSize = 13.sp)
+                    Text(Languages.flag(s.language), style = CinemaType.caption)
                     if (s.hearingImpaired) Tag("HI")
                     if (s.fullSeason) Tag("STAFFELPAKET", highlighted = true)
                     s.fps?.let { Tag("$it FPS") }
                     if (s.season != null && s.episode != null) Tag("S%02dE%02d".format(s.season, s.episode))
-                    s.author?.let { Text("von $it", fontFamily = AppTheme.Mono, fontSize = 10.sp, color = AppTheme.TextSecondary) }
+                    s.author?.let { Text("von $it", style = MaterialTheme.typography.labelSmall, color = AppTheme.TextSecondary) }
                 }
             }
             Spacer(Modifier.width(10.dp))
