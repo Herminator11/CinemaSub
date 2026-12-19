@@ -43,6 +43,8 @@ class PipController(private val window: PipWindow) {
         val handle = Handle(onToggle)
         owner = handle
         armed = false
+        // Parameter des Vorgängers sofort zurücknehmen, nicht erst beim ersten update (zwei Frames später)
+        window.setParams(running = false, autoEnter = false)
         return handle
     }
 
@@ -58,9 +60,13 @@ class PipController(private val window: PipWindow) {
         if (isInPictureInPictureMode) window.startToggleReceiver(::toggle) else window.stopToggleReceiver()
     }
 
-    /** Der Callback kann ausbleiben, wenn das Fenster geschlossen wurde: Zustand direkt von der Activity übernehmen. */
+    /**
+     * Der Callback kann ausbleiben (Fenster geschlossen, Activity im Fenster neu erzeugt): Zustand direkt von der
+     * Activity übernehmen und den Empfänger für Play/Pause passend an- oder abmelden (beides idempotent).
+     */
     fun onResume(isInPictureInPictureMode: Boolean) {
         inPip = isInPictureInPictureMode
+        if (isInPictureInPictureMode) window.startToggleReceiver(::toggle) else window.stopToggleReceiver()
     }
 
     /** Für Android 8–11: dort gibt es kein automatisches Betreten, die Activity meldet das Verlassen. */

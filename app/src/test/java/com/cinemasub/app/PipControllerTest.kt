@@ -64,7 +64,7 @@ class PipControllerTest {
         b.update(running = false, armed = false)
         a.update(running = true, armed = true)
         assertFalse(pip.armed)
-        assertEquals(listOf(false to false), window.params)
+        assertTrue("veraltetes update darf keine Parameter setzen", window.params.all { it == (false to false) })
     }
 
     @Test fun newOwnerStartsUnarmed() {
@@ -96,6 +96,39 @@ class PipControllerTest {
         pip.attach { toggles += "B" }
         window.receiver!!.invoke()
         assertEquals(listOf("B"), toggles)
+    }
+
+    @Test fun attachResetsPredecessorParamsAtOnce() {
+        pip.attach { }.update(running = true, armed = true)
+        pip.attach { }
+        assertEquals(false to false, window.params.last())
+    }
+
+    @Test fun updateAfterOwnReleaseIgnored() {
+        val a = pip.attach { toggles += "A" }
+        a.release()
+        val paramsBefore = window.params.size
+        a.update(running = true, armed = true)
+        assertFalse(pip.armed)
+        assertEquals(paramsBefore, window.params.size)
+    }
+
+    @Test fun resumeInPipStartsReceiverAfterRecreation() {
+        pip.attach { toggles += "A" }
+        pip.onResume(true)
+        assertTrue(pip.inPip)
+        window.receiver!!.invoke()
+        assertEquals(listOf("A"), toggles)
+        pip.onResume(false)
+        assertNull(window.receiver)
+    }
+
+    @Test fun repeatedPipEnterKeepsOneWorkingReceiver() {
+        pip.attach { toggles += "A" }
+        pip.onPictureInPictureModeChanged(true)
+        pip.onResume(true)
+        window.receiver!!.invoke()
+        assertEquals("ein Tipp löst genau einen Toggle aus", listOf("A"), toggles)
     }
 
     @Test fun resumeTakesStateFromActivity() {
