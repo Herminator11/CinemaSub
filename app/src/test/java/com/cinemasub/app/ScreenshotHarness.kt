@@ -14,6 +14,7 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -69,6 +70,9 @@ object Sel {
     const val SYNC_PANEL = "Offset zurücksetzen"
     const val SPEED_CHIP = "1×"
     const val SPEED_PANEL = "0.5×"
+    const val APPEARANCE_TAB = "Darstellung"
+    const val APPEARANCE_RESET = "Darstellung zurücksetzen"
+    const val SETTINGS_APPEARANCE = "UNTERTITEL-AUSSEHEN"
     const val LOCK_CHIP = "Sperren"
     const val LOCKED_HINT = "Gesperrt"
     const val PLAYER_ERROR = "Datei kann nicht gelesen werden"
@@ -114,6 +118,7 @@ abstract class ScreenshotHarness(private val device: String, private val qualifi
     @get:Rule(order = 1)
     val rule = createAndroidComposeRule<ComponentActivity>()
 
+    protected val landscape: Boolean get() = device == "quer"
     protected lateinit var db: AppDatabase
     protected lateinit var repo: SubtitleRepository
     private val connectionAttempts = mutableListOf<String>()
@@ -231,6 +236,28 @@ abstract class ScreenshotHarness(private val device: String, private val qualifi
             advance(800)
         }
         advance(300)
+    }
+
+    /**
+     * Wischt eine `verticalScroll`-Fläche in kurzen Zügen nach oben, bis [done] gilt (performScrollTo hängt bei
+     * angehaltener Uhr). Kurze Züge, damit der Schwung nicht weit über das Ziel hinausträgt.
+     */
+    protected fun swipeUpUntil(done: () -> Boolean) {
+        val scroller = SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)
+        var tries = 0
+        while (!done()) {
+            check(++tries <= 12) { "Ziel nicht erreichbar" }
+            rule.onAllNodes(scroller)[0].performTouchInput { swipeUp(startY = bottom * 0.7f, endY = bottom * 0.45f, durationMillis = 400) }
+            advance(800)
+        }
+        advance(300)
+    }
+
+    /** Oberkante eines Knotens relativ zur Höhe des Bildschirms (0 = oben, 1 = unten); ungeclippt, auch außerhalb des Bilds. */
+    protected fun relativeTop(matcher: SemanticsMatcher): Float {
+        val top = rule.onNode(matcher, useUnmergedTree = true).fetchSemanticsNode().positionInRoot.y
+        val height = rule.onRoot().fetchSemanticsNode().boundsInRoot.height
+        return top / height
     }
 
     protected fun capture(state: String) {
