@@ -14,6 +14,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.cinemasub.app.R
 import com.cinemasub.app.data.AppSettings
+import com.cinemasub.app.data.SubtitleBackdrop
 import com.cinemasub.app.data.SubtitleColor
 import com.cinemasub.app.data.SubtitleFont
 import com.cinemasub.app.data.SubtitleOutline
@@ -44,6 +45,8 @@ internal fun AppearanceSection(settings: AppSettings, onChange: ((AppSettings) -
         Choice(SubtitleOutline.entries.toList(), settings.subtitleOutline, { it.label }) { v -> onChange { it.copy(subtitleOutline = v) } }
         Label(stringResource(R.string.settings_position))
         Choice(SubtitlePosition.entries.toList(), settings.subtitlePosition, { it.label }) { v -> onChange { it.copy(subtitlePosition = v) } }
+        Label(stringResource(R.string.settings_backdrop))
+        Choice(SubtitleBackdrop.entries.toList(), settings.subtitleBackdrop, { it.label }) { v -> onChange { it.copy(subtitleBackdrop = v) } }
         Hint(stringResource(R.string.settings_appearance_hint))
     }
 }

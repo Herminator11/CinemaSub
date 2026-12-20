@@ -5,6 +5,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
+import com.cinemasub.app.data.SubtitleBackdrop
 import kotlinx.coroutines.runBlocking
 import org.junit.Test
 
@@ -28,6 +29,15 @@ class PlayerScreenshotTest(device: String, qualifiers: String) : ScreenshotHarne
         showReady()
         advance(5_000) // Steuerung blendet sich nach 4 s aus
         capture("player-lesen")
+    }
+
+    /** Phase 6: Lesen mit Hintergrund 55 % hinter dem Untertitel. */
+    @Test
+    fun playerReadingBackdrop() {
+        repo.settings.update { it.copy(subtitleBackdrop = SubtitleBackdrop.P55) }
+        showReady()
+        advance(5_000)
+        capture("player-lesen-hintergrund")
     }
 
     @Test

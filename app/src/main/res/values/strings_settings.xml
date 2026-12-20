@@ -28,6 +28,7 @@
     <string name="settings_weight">Stärke</string>
     <string name="settings_outline">Rand</string>
     <string name="settings_position">Position</string>
+    <string name="settings_backdrop">Hintergrund</string>
     <string name="settings_appearance_hint">Tipp: „Gedimmt“ blendet im dunklen Saal weniger. Die Schriftgröße stellst du pro Titel im Sync-Panel ein.</string>
 
     <!-- Bedienung -->
