@@ -18,6 +18,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.sp
 import com.cinemasub.app.data.AppSettings
+import com.cinemasub.app.data.SubtitleAppearance
+import com.cinemasub.app.data.appearance
 import com.cinemasub.app.data.SubtitleFont
 import com.cinemasub.app.data.SubtitleOutline
 import com.cinemasub.app.ui.theme.SubtitleColors
@@ -38,18 +40,26 @@ private const val OUTLINE_WIDTH_FACTOR = 0.14f
 private val SHADOW_OFFSET = Offset(0f, 3f)
 private const val SHADOW_BLUR = 12f
 
+/** Grundstil des Untertitels (ohne Farbe und Kante); auch zum Ausmessen der Vorschau. */
+internal fun subtitleTextStyle(appearance: SubtitleAppearance, fontSizeSp: Float) = TextStyle(
+    fontSize = fontSizeSp.sp,
+    lineHeight = (fontSizeSp * LINE_HEIGHT_FACTOR).sp,
+    fontFamily = fontFamilyOf(appearance.font),
+    fontWeight = FontWeight(appearance.weight.weight),
+    textAlign = TextAlign.Center,
+)
+
 /** Der Untertitel-Text im gewählten Aussehen – gemeinsam für Kino-Ansicht, schwebendes Fenster und Vorschau. */
 @Composable
-fun SubtitleText(text: String, settings: AppSettings, fontSizeSp: Float, modifier: Modifier = Modifier) {
-    val color = Color(settings.subtitleColor.argb)
-    val base = TextStyle(
-        fontSize = fontSizeSp.sp,
-        lineHeight = (fontSizeSp * LINE_HEIGHT_FACTOR).sp,
-        fontFamily = fontFamilyOf(settings.subtitleFont),
-        fontWeight = FontWeight(settings.subtitleWeight.weight),
-        textAlign = TextAlign.Center,
-    )
-    when (settings.subtitleOutline) {
+fun SubtitleText(text: String, settings: AppSettings, fontSizeSp: Float, modifier: Modifier = Modifier) =
+    SubtitleText(text, settings.appearance, fontSizeSp, modifier)
+
+/** Wie oben, nur mit der Darstellung allein (für die Vorschau im `AppearancePicker`). */
+@Composable
+fun SubtitleText(text: String, appearance: SubtitleAppearance, fontSizeSp: Float, modifier: Modifier = Modifier) {
+    val color = Color(appearance.color.argb)
+    val base = subtitleTextStyle(appearance, fontSizeSp)
+    when (appearance.outline) {
         SubtitleOutline.OUTLINE -> {
             val strokePx = with(LocalDensity.current) { (fontSizeSp * OUTLINE_WIDTH_FACTOR).sp.toPx() }
             Box(modifier) {

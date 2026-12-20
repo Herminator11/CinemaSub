@@ -1,3 +1,17 @@
 <resources>
     <string name="app_name">CinemaSub</string>
+
+    <!-- Darstellung des Untertitels (gemeinsamer AppearancePicker in ui/components) -->
+    <string name="appearance_preview_text">Ich habe das schon einmal gesehen.\nDu auch?</string>
+    <string name="appearance_font">Schriftart</string>
+    <string name="appearance_color">Farbe</string>
+    <string name="appearance_weight">Stärke</string>
+    <string name="appearance_outline">Rand</string>
+    <string name="appearance_position">Position</string>
+    <string name="appearance_font_size">Schriftgröße  %1$d</string>
+    <string name="appearance_font_smaller">A−</string>
+    <string name="appearance_font_smaller_description">Schrift kleiner</string>
+    <string name="appearance_font_larger">A+</string>
+    <string name="appearance_font_larger_description">Schrift größer</string>
+    <string name="appearance_reset">Darstellung zurücksetzen</string>
 </resources>

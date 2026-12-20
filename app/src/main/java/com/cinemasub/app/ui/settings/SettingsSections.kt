@@ -20,6 +20,8 @@ import com.cinemasub.app.data.AppSettings
 import com.cinemasub.app.data.Languages
 import com.cinemasub.app.data.SwipeSensitivity
 import com.cinemasub.app.data.SubtitleRepository
+import com.cinemasub.app.ui.components.Choice
+import com.cinemasub.app.ui.components.ChoiceChips
 import com.cinemasub.app.ui.components.languageName
 import com.cinemasub.app.ui.formatSpeed
 import java.text.SimpleDateFormat

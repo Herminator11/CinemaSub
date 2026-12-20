@@ -1,6 +1,5 @@
 package com.cinemasub.app.ui.player
 
-import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -9,7 +8,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
@@ -37,8 +35,9 @@ private val STEPS_BACK = listOf(R.string.player_step_minus_5s to -5000L, R.strin
 private val STEPS_FORWARD = listOf(R.string.player_step_plus_01s to 100L, R.string.player_step_plus_1s to 1000L, R.string.player_step_plus_5s to 5000L)
 
 /**
- * Sync-Tab: Offset mit Schritten (Halten wiederholt), Zurücksetzen des Offsets, Schriftgröße, Kino-Helligkeit,
- * Bildschirm an. Hinweistext und Bedeutung des Offsets unverändert (E1 offen bis Phase 6).
+ * Sync-Tab: Offset mit Schritten (Halten wiederholt), Zurücksetzen des Offsets, Kino-Helligkeit, Bildschirm an.
+ * Positiver Offset = Untertitel erscheinen früher; der Hinweis sagt das in Nutzersprache (E1). Die Schriftgröße
+ * steht seit Phase 6 im Tab „Darstellung“.
  */
 @Composable
 internal fun SyncTab(state: PlayerUiState, actions: PlayerActions) {
@@ -65,7 +64,6 @@ internal fun SyncTab(state: PlayerUiState, actions: PlayerActions) {
         ) { Text(stringResource(R.string.player_offset_reset)) }
         HorizontalDivider(color = AppTheme.Hairline)
 
-        FontSizeRow(state.fontSize, actions.setFontSize)
         BrightnessRow(state.brightness, actions.setBrightness)
         Row(
             Modifier.fillMaxWidth()
@@ -91,24 +89,6 @@ private fun StepRow(steps: List<Pair<Int, Long>>, onStep: (Long) -> Unit) {
 }
 
 @Composable
-private fun FontSizeRow(fontSize: Int, onChange: (Int) -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(stringResource(R.string.player_font_size, fontSize), Modifier.weight(1f))
-        SizeButton(R.string.player_font_smaller, R.string.player_font_smaller_description, fontSize > MIN_FONT) { onChange(fontSize - FONT_STEP) }
-        SizeButton(R.string.player_font_larger, R.string.player_font_larger_description, fontSize < MAX_FONT) { onChange(fontSize + FONT_STEP) }
-    }
-}
-
-@Composable
-private fun SizeButton(@StringRes label: Int, @StringRes description: Int, enabled: Boolean, onClick: () -> Unit) {
-    val text = stringResource(description)
-    FilledTonalButton(
-        onClick = onClick, enabled = enabled, shape = MaterialTheme.shapes.small,
-        modifier = Modifier.padding(start = 8.dp).semantics { contentDescription = text },
-    ) { Text(stringResource(label)) }
-}
-
-@Composable
 private fun BrightnessRow(brightness: Int, onChange: (Int) -> Unit) {
     val label = stringResource(R.string.player_brightness_label)
     val value = stringResource(R.string.player_brightness_value, brightness)
@@ -118,6 +98,3 @@ private fun BrightnessRow(brightness: Int, onChange: (Int) -> Unit) {
         modifier = Modifier.semantics { contentDescription = label; stateDescription = value },
     )
 }
-
-/** Schriftgröße ändert sich in Schritten von 4 sp (wie bisher). */
-private const val FONT_STEP = 4

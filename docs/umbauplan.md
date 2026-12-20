@@ -72,8 +72,8 @@ Phase 5 hat das höchste Risiko, weil Bild-in-Bild und Player an der Activity h�
 
 | Nr. | Funktion | Aufwand | Datenänderung |
 | --- | --- | --- | --- |
-| 1 | **Darstellung im Player:** neuer Tab im Sheet mit Live-Vorschau (Größe, Farbe, Kante, Position, Hintergrund). Die Auswahl ist eine gemeinsame Komponente `AppearancePicker` in `ui/components/`, die der Einstellungs-Screen und das Player-Sheet verwenden | mittel | keine |
-| 2 | **Hintergrund hinter dem Text** (Aus / 35 / 55 / 85 %) | klein | **neues Feld** in `AppSettings` |
+| 1 | **Darstellung im Player:** neuer Tab im Sheet mit Live-Vorschau (Größe, Farbe, Kante, Position). Die Auswahl ist eine gemeinsame Komponente `AppearancePicker` in `ui/components/`, die der Einstellungs-Screen und das Player-Sheet verwenden | mittel | keine |
+| 2 | ~~**Hintergrund hinter dem Text** (Aus / 35 / 55 / 85 %)~~ **Gestrichen (Entscheidung Phase 6, 20.12.):** Auf dem schwarzen Player ist eine schwarze Fläche unsichtbar, eine hellere stört im Kino. | – | keine |
 | 3 | **„Darstellung zurücksetzen"** im Player-Sheet und in den Einstellungen | klein | keine |
 | 4 | **Hinweistext im Sync-Panel:** „+ wenn die Untertitel zu früh kommen, − wenn sie hinterherhinken" | klein | keine |
 

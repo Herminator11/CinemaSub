@@ -22,13 +22,7 @@
     <string name="settings_new_titles_hint">Gilt für neu hinzugefügte Titel. Bereits vorhandene behalten ihre eigenen Werte.</string>
 
     <!-- Untertitel-Aussehen -->
-    <string name="settings_preview_text">Ich habe das schon einmal gesehen.\nDu auch?</string>
-    <string name="settings_font">Schriftart</string>
-    <string name="settings_color">Farbe</string>
-    <string name="settings_weight">Stärke</string>
-    <string name="settings_outline">Rand</string>
-    <string name="settings_position">Position</string>
-    <string name="settings_appearance_hint">Tipp: „Gedimmt“ blendet im dunklen Saal weniger. Die Schriftgröße stellst du pro Titel im Sync-Panel ein.</string>
+    <string name="settings_appearance_hint">Tipp: „Gedimmt“ blendet im dunklen Saal weniger. Die Schriftgröße stellst du pro Titel im Player unter „Darstellung“ ein.</string>
 
     <!-- Bedienung -->
     <string name="settings_skip">Sprungwert (Doppeltippen, Tasten, Wischen)</string>

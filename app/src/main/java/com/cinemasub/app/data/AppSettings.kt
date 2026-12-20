@@ -60,13 +60,7 @@ data class AppSettings(
         .put("subtitlePosition", subtitlePosition.name)
 
     /** Nur die Darstellungswerte (Schrift, Farbe, Stärke, Kante, Position) auf Standard; alles andere bleibt. */
-    fun withDefaultAppearance(): AppSettings {
-        val d = AppSettings()
-        return copy(
-            subtitleFont = d.subtitleFont, subtitleColor = d.subtitleColor, subtitleWeight = d.subtitleWeight,
-            subtitleOutline = d.subtitleOutline, subtitlePosition = d.subtitlePosition,
-        )
-    }
+    fun withDefaultAppearance(): AppSettings = withAppearance(SubtitleAppearance.DEFAULT)
 
     companion object {
         private inline fun <reified E : Enum<E>> enumOr(o: JSONObject, key: String, default: E): E =

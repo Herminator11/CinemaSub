@@ -3,6 +3,7 @@ package com.cinemasub.app.ui.player
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
 import com.cinemasub.app.data.AppSettings
+import com.cinemasub.app.data.SubtitleAppearance
 import com.cinemasub.app.data.SubtitleEntry
 
 /**
@@ -37,6 +38,9 @@ internal class PlayerActions(
     val adjustOffset: (Long) -> Unit,
     val setOffset: (Long) -> Unit,
     val setFontSize: (Int) -> Unit,
+    val setAppearance: (SubtitleAppearance) -> Unit,
+    /** Darstellung auf Standard und die Titelgröße auf die Vorgabe für neue Titel (E2). */
+    val resetAppearance: () -> Unit,
     val setBrightness: (Int) -> Unit,
     val setKeepScreenOn: (Boolean) -> Unit,
     val startCountdown: (Int) -> Unit,
@@ -56,6 +60,8 @@ internal fun PlayerViewModel.actions(onExit: () -> Unit) = PlayerActions(
     adjustOffset = ::adjustOffset,
     setOffset = ::setOffset,
     setFontSize = ::setFontSize,
+    setAppearance = ::setAppearance,
+    resetAppearance = ::resetAppearance,
     setBrightness = ::setBrightness,
     setKeepScreenOn = ::setKeepScreenOn,
     startCountdown = ::startCountdown,

@@ -2,8 +2,10 @@ package com.cinemasub.app.ui.player
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.cinemasub.app.data.SubtitleAppearance
 import com.cinemasub.app.data.SubtitleEntry
 import com.cinemasub.app.data.SubtitleRepository
+import com.cinemasub.app.data.withAppearance
 import android.os.SystemClock
 import com.cinemasub.app.engine.ResumePolicy
 import com.cinemasub.app.engine.SubtitleLookup
@@ -196,6 +198,16 @@ class PlayerViewModel(private val repo: SubtitleRepository, private val fileId: 
     }
 
     fun setFontSize(px: Int) { _fontSize.value = px.coerceIn(MIN_FONT, MAX_FONT) }
+
+    /** Darstellung gilt global (alle Titel, auch die Einstellungen) und wirkt sofort auf den Untertitel. */
+    fun setAppearance(appearance: SubtitleAppearance) { repo.settings.update { it.withAppearance(appearance) } }
+
+    /** „Darstellung zurücksetzen“ im Player: Darstellung auf Standard und die Titelgröße auf die Vorgabe (E2). */
+    fun resetAppearance() {
+        repo.settings.resetAppearance()
+        setFontSize(settings.value.defaultFontSize)
+    }
+
     fun setBrightness(percent: Int) { _brightness.value = percent.coerceIn(1, 100) }
     fun setKeepScreenOn(on: Boolean) { _keepScreenOn.value = on }
 

@@ -5,10 +5,11 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
+import com.cinemasub.app.data.SubtitleColor
 import kotlinx.coroutines.runBlocking
 import org.junit.Test
 
-/** Player: Steuerung, Lesen, Sync, Tempo, Gesperrt, Fehler. */
+/** Player: Steuerung, Lesen, Sync, Darstellung, Tempo, Gesperrt, Fehler. */
 class PlayerScreenshotTest(device: String, qualifiers: String) : ScreenshotHarness(device, qualifiers) {
 
     private fun showReady() {
@@ -37,6 +38,19 @@ class PlayerScreenshotTest(device: String, qualifiers: String) : ScreenshotHarne
         settle { exists(hasText(Sel.SYNC_PANEL)) }
         advance(1_000)
         capture("player-sync")
+    }
+
+    /** Tab „Darstellung“; vorher eine abweichende Farbe, damit Vorschau und Untertitel darüber sichtbar mitziehen. */
+    @Test
+    fun playerAppearance() {
+        repo.settings.update { it.copy(subtitleColor = SubtitleColor.YELLOW) }
+        showReady()
+        rule.onNode(labelled(Sel.SYNC_CHIP)).performClick()
+        settle { exists(hasText(Sel.SYNC_PANEL)) }
+        rule.onNode(hasText(Sel.APPEARANCE_TAB)).performClick()
+        settle { exists(hasText(Sel.APPEARANCE_RESET)) }
+        advance(1_000)
+        capture("player-darstellung")
     }
 
     @Test

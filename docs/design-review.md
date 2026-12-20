@@ -348,7 +348,7 @@ Der Untertitel bleibt außerhalb der Typography; seine Größe kommt vom Nutzer.
 - `outline` = `#667388` (≥ 3 : 1 auf allen Flächen), `outlineVariant` = `Hairline` auf `DarkSurface`
 - `scrim` = Schwarz
 
-**Overlay-Tokens:** `ScrimStrong`, `ScrimSoft`, `OnScrim`, `ControlFill`, `AccentContainer`, `SubtitleEdge` (Kontur und Schatten), später `SubtitleBackdrop` (Phase 6). Dazu Namen für die Verlaufsfarben (`BgTop/BgMid/BgBottom`). Die Untertitelfarben (Weiß, Gelb, Cyan, Gedimmt) sind Nutzerdaten in `AppSettings`, keine Theme-Farben.
+**Overlay-Tokens:** `ScrimStrong`, `ScrimSoft`, `OnScrim`, `ControlFill`, `AccentContainer`, `SubtitleEdge` (Kontur und Schatten) (`SubtitleBackdrop` war für Phase 6 geplant und ist gestrichen). Dazu Namen für die Verlaufsfarben (`BgTop/BgMid/BgBottom`). Die Untertitelfarben (Weiß, Gelb, Cyan, Gedimmt) sind Nutzerdaten in `AppSettings`, keine Theme-Farben.
 
 ### C3. Unicode/Emoji
 
@@ -407,7 +407,7 @@ Ruhig. Eigene Animationen gibt es nicht, nur die Standardübergänge. Der unbest
   - Ein ungültiger Wert fällt auf den Default zurück.
   - Eine komplette alte `library.json` lässt sich importieren.
 
-**Neues Feld:** `enum class SubtitleBackdrop(label, alpha) { OFF(0), P35(.35), P55(.55), P85(.85) }`, `subtitleBackdrop = OFF` am Ende der Parameterliste. `OFF` erhält das heutige Aussehen. Die Darstellung läuft über einen Wrapper in `SubtitleText` mit Hintergrund in `shapes.small` und Innenabstand. Er gilt für alle drei Einsatzorte: Kino-Ansicht (`PlayerScreen.kt:225`), PiP (`:386`) und Vorschau (`SettingsScreen.kt:103`).
+**Neues Feld (gestrichen in Phase 6, nicht gebaut):** `enum class SubtitleBackdrop(label, alpha) { OFF(0), P35(.35), P55(.55), P85(.85) }`, `subtitleBackdrop = OFF` am Ende der Parameterliste. `OFF` erhält das heutige Aussehen. Die Darstellung läuft über einen Wrapper in `SubtitleText` mit Hintergrund in `shapes.small` und Innenabstand. Er gilt für alle drei Einsatzorte: Kino-Ansicht (`PlayerScreen.kt:225`), PiP (`:386`) und Vorschau (`SettingsScreen.kt:103`).
 
 **Zurücksetzen:** `resetAppearance()` setzt Schrift, Farbe, Stärke, Kante, Position und Hintergrund auf die Werte von `AppSettings()`. Es ist ein `update`, kein Löschen. Ob auch die Titelgröße zurückgesetzt wird, ist Entscheidung E2.
 
@@ -479,7 +479,7 @@ Hinweis: H-S2 und P-S2 (zustandslose Screens) sind die Voraussetzung für Screen
 
 | Prio | IDs | Maßnahme | Aufwand |
 | --- | --- | --- | --- |
-| P1 | S-P1 | `subtitleBackdrop` mit Kompatibilitätstests, `VERSION` bleibt 1 | S |
+| – | S-P1 | ~~`subtitleBackdrop`~~ gestrichen (Entscheidung Phase 6) | – |
 | P1 | S-P3 | `AppearancePicker` in Einstellungen und Player-Sheet | M |
 | P2 | S-P2, E2 | `resetAppearance()`; Umfang des Resets im Player | S |
 | P2 | S-F3, E3 | Wiederherstellen ohne `settings`-Block überschreibt nichts | M |
