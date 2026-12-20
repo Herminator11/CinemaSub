@@ -70,6 +70,7 @@
     <string name="home_menu_play_video">Mit Video abspielen</string>
     <string name="home_menu_refresh_poster">Poster neu suchen</string>
     <string name="home_menu_search_title">Titel manuell suchen…</string>
+    <string name="home_menu_details">Dateidetails</string>
     <string name="home_menu_reset">Zurücksetzen (Position, Sync, Tempo)</string>
     <string name="home_menu_remove">Aus Liste entfernen</string>
     <string name="home_menu_reset_all">Alle Folgen zurücksetzen</string>
@@ -80,6 +81,36 @@
     <string name="home_poster_dialog_label">Titel</string>
     <string name="home_poster_dialog_search">Suchen</string>
     <string name="home_cancel">Abbrechen</string>
+
+    <!-- Sheet „Dateidetails“ -->
+    <string name="home_details_title">DATEIDETAILS</string>
+    <string name="home_details_close">Dateidetails schließen</string>
+    <string name="home_details_loading">Datei wird gelesen</string>
+    <string name="home_details_name">Dateiname</string>
+    <string name="home_details_location">Speicherort</string>
+    <string name="home_details_size">Größe</string>
+    <string name="home_details_format">Format</string>
+    <string name="home_details_language">Sprache</string>
+    <string name="home_details_cues">Untertitel</string>
+    <string name="home_details_duration">Länge</string>
+    <string name="home_details_added">Hinzugefügt am</string>
+    <string name="home_details_media">Zugeordnet</string>
+    <string name="home_details_episode">Folge</string>
+    <string name="home_details_language_none">Unbekannt</string>
+    <string name="home_details_unreadable">Die Datei kann nicht mehr gelesen werden – sie wurde verschoben oder gelöscht, oder die Berechtigung ist abgelaufen. Größe, Anzahl und Länge fehlen deshalb.</string>
+    <string name="home_details_open_with">Öffnen mit…</string>
+    <string name="home_details_chooser">Untertiteldatei öffnen mit</string>
+    <string name="home_details_loc_internal">Interner Speicher</string>
+    <string name="home_details_loc_external">SD-Karte / USB</string>
+    <string name="home_details_loc_separator">" › "</string>
+    <string name="home_details_loc_downloads">Downloads</string>
+    <string name="home_details_loc_app">App-Speicher (heruntergeladen)</string>
+    <string name="home_details_movie">Film</string>
+    <string name="home_details_series">Serie</string>
+    <plurals name="home_details_cue_count">
+        <item quantity="one">%1$d Eintrag</item>
+        <item quantity="other">%1$d Einträge</item>
+    </plurals>
 
     <!-- Meldungen (Snackbar) -->
     <string name="home_undo">Rückgängig</string>
@@ -100,4 +131,5 @@
         <item quantity="one">%1$s (%2$d Folge) zurückgesetzt</item>
         <item quantity="other">%1$s (%2$d Folgen) zurückgesetzt</item>
     </plurals>
+    <string name="home_msg_no_app">Keine App zum Öffnen dieser Datei gefunden.</string>
 </resources>

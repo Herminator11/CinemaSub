@@ -15,6 +15,7 @@ sealed interface HomeMessage {
     data class RemovedEpisodes(val series: String, val count: Int) : HomeMessage
     data class Reset(val title: String) : HomeMessage
     data class ResetEpisodes(val series: String, val count: Int) : HomeMessage
+    data object NoAppToOpen : HomeMessage
 }
 
 /** Meldung mit Rückgängig-Aktion für die Snackbar. */
@@ -33,4 +34,5 @@ fun HomeMessage.text(res: Resources): String = when (this) {
     is HomeMessage.RemovedEpisodes -> res.getQuantityString(R.plurals.home_msg_removed_episodes, count, series, count)
     is HomeMessage.Reset -> res.getString(R.string.home_msg_reset, title)
     is HomeMessage.ResetEpisodes -> res.getQuantityString(R.plurals.home_msg_reset_episodes, count, series, count)
+    HomeMessage.NoAppToOpen -> res.getString(R.string.home_msg_no_app)
 }

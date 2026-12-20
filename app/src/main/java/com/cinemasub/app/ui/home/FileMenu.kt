@@ -7,6 +7,7 @@ import androidx.compose.material.icons.automirrored.rounded.ManageSearch
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.ImageSearch
+import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.OndemandVideo
 import androidx.compose.material.icons.rounded.RestartAlt
@@ -80,6 +81,7 @@ internal fun ColumnScope.FileMenuItems(f: SubtitleFile, actions: FileActions, cl
         )
     }
     HorizontalDivider(color = AppTheme.Hairline)
+    MenuItem(stringResource(R.string.home_menu_details), Icons.Rounded.Info, close) { actions.onDetails(f) }
     MenuItem(stringResource(R.string.home_menu_reset), Icons.Rounded.RestartAlt, close) { actions.onReset(f) }
     MenuItem(stringResource(R.string.home_menu_remove), Icons.Rounded.DeleteOutline, close) { actions.onDelete(f) }
 }

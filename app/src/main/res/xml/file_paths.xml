@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- FileProvider für „Öffnen mit…“: nur die von SubDL heruntergeladenen Untertitel im App-Speicher. -->
+<paths>
+    <files-path name="subtitles" path="subtitles/" />
+</paths>
