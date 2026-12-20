@@ -23,16 +23,6 @@ object TmdbClient : TitleSearch {
     override val isConfigured: Boolean get() = BuildConfig.TMDB_API_KEY.isNotBlank()
 
     /**
-     * Sucht den besten Treffer. Gibt `null` zurück, wenn nichts gefunden wurde.
-     * Wirft bei Netzwerkfehlern (Aufrufer entscheidet über Wiederholung).
-     */
-    suspend fun findBest(parsed: ParsedTitle): TmdbMatch? {
-        search(parsed.title, parsed.year, parsed.isSeries)?.let { return it }
-        // Zweiter Versuch ohne Jahr, falls das Jahr aus dem Dateinamen nicht passte.
-        return if (parsed.year != null) search(parsed.title, null, parsed.isSeries) else null
-    }
-
-    /**
      * Folgentitel einer Staffel (Folgennummer → Titel). Fehlt eine Übersetzung, ergänzen wir aus dem Englischen.
      * Wirft bei Netzwerkfehlern.
      */
@@ -72,20 +62,6 @@ object TmdbClient : TitleSearch {
     /** Alle Film-/Serien-Treffer zu einem Suchtext, in TMDB-Reihenfolge (für die Titelauswahl). */
     override suspend fun searchTitles(query: String): List<TmdbMatch> =
         fetch(query).filter { it.mediaType == "movie" || it.mediaType == "tv" }
-
-    private suspend fun search(query: String, year: Int?, preferSeries: Boolean): TmdbMatch? {
-        val results = fetch(query).filter { it.mediaType == "movie" || it.mediaType == "tv" }
-        if (results.isEmpty()) return null
-        return results.maxByOrNull { score(it, year, preferSeries) }
-    }
-
-    private fun score(m: TmdbMatch, year: Int?, preferSeries: Boolean): Int {
-        var s = 0
-        if (m.posterPath != null) s += 2
-        if (year != null && m.year == year.toString()) s += 4
-        if ((m.mediaType == "tv") == preferSeries) s += 3
-        return s
-    }
 
     private suspend fun fetch(query: String): List<TmdbMatch> = withContext(Dispatchers.IO) {
         val q = URLEncoder.encode(query, "UTF-8")

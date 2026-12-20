@@ -9,12 +9,27 @@ import com.cinemasub.app.parser.SubtitleParsers
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withContext
 import java.util.UUID
 
-class SubtitleRepository(private val context: Context, private val dao: SubtitleFileDao, val settings: SettingsRepository) {
+/**
+ * Bibliothek, Import und Sicherung. [titles] ist die TMDB-Quelle für die Titelzuordnung (Fakes in Tests);
+ * [persistPermission] merkt sich eine per SAF gewählte Datei dauerhaft und wirft [SecurityException], wenn die
+ * Quelle das nicht erlaubt (typisch für „Öffnen mit“ und „Teilen“).
+ */
+class SubtitleRepository(
+    private val context: Context,
+    private val dao: SubtitleFileDao,
+    val settings: SettingsRepository,
+    private val titles: TitleSearch = TmdbClient,
+    private val persistPermission: (Uri) -> Unit = { uri ->
+        context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    },
+) {
 
     private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
@@ -192,19 +207,40 @@ class SubtitleRepository(private val context: Context, private val dao: Subtitle
         subtitleDir.listFiles().orEmpty().filter { it.isFile && Uri.fromFile(it).toString() !in used }.count { it.delete() }
     }
 
-    /** Importiert eine per SAF gewählte Datei. Wirft bei unlesbaren/leeren Dateien. */
-    suspend fun import(uri: Uri): SubtitleFile = withContext(Dispatchers.IO) {
-        dao.getByUri(uri.toString())?.let { return@withContext it }
+    /**
+     * Ergebnis von [import]: die Datei, ob sie neu ist, und bei neuen Dateien die laufende Titelzuordnung. Die läuft im
+     * App-Scope weiter, auch wenn der Aufrufer nicht auf sie wartet.
+     */
+    data class ImportOutcome(val file: SubtitleFile, val isNew: Boolean, val lookup: Deferred<LookupResult>?)
+
+    /**
+     * Importiert eine Datei aus der Dateiauswahl (SAF) oder aus „Öffnen mit“/„Teilen“. Wirft bei unlesbaren/leeren Dateien.
+     *
+     * SAF-URIs werden dauerhaft verlinkt. Erlaubt die Quelle das nicht, kopieren wir den Inhalt nach `filesDir/subtitles`
+     * (wie SubDL-Downloads) und speichern die `file://`-URI; der Anzeigename bleibt der Originalname.
+     * Doppelt ist eine Datei bei gleicher URI oder bei gleichem Namen und gleichem Inhalt (dieselbe Datei, über einen
+     * anderen Weg geöffnet, hat eine andere URI, aber dieselben Bytes).
+     */
+    suspend fun import(uri: Uri): ImportOutcome = withContext(Dispatchers.IO) {
+        dao.getByUri(uri.toString())?.let { return@withContext ImportOutcome(it, isNew = false, lookup = null) }
         val name = displayName(uri)
-        val entries = SubtitleParsers.forFileName(name).parse(readText(uri))
+        val bytes = readBytes(uri)
+        val entries = SubtitleParsers.forFileName(name).parse(SubtitleDecoder.decode(bytes))
         require(entries.isNotEmpty()) { "Keine Untertitel in der Datei gefunden" }
 
+        val id = UUID.randomUUID().toString()
         // Erst nach erfolgreicher Prüfung dauerhaft merken, damit Fehlimporte keine Berechtigung hinterlassen
-        context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        val storedUri = try {
+            persistPermission(uri)
+            uri
+        } catch (_: SecurityException) {
+            findSameContent(name, bytes)?.let { return@withContext ImportOutcome(it, isNew = false, lookup = null) }
+            copyToAppStorage(id, name, bytes)
+        }
         val file = SubtitleFile(
-            id = UUID.randomUUID().toString(),
+            id = id,
             name = name,
-            uri = uri.toString(),
+            uri = storedUri.toString(),
             language = Languages.detect(name),
             createdAt = System.currentTimeMillis(),
             fontSizePx = settings.settings.value.defaultFontSize,
@@ -212,8 +248,21 @@ class SubtitleRepository(private val context: Context, private val dao: Subtitle
             keepScreenOn = settings.settings.value.keepScreenOn,
         )
         dao.insert(file)
-        appScope.launch { lookupPoster(file) }
-        file
+        ImportOutcome(file, isNew = true, lookup = appScope.async { lookupPoster(file) })
+    }
+
+    /** Eine Datei der Bibliothek mit gleichem Namen und gleichem Inhalt (nur lesbare Einträge zählen). */
+    private suspend fun findSameContent(name: String, bytes: ByteArray): SubtitleFile? =
+        dao.getAll().filter { it.name == name }.firstOrNull { f ->
+            runCatching { readBytes(Uri.parse(f.uri)).contentEquals(bytes) }.getOrDefault(false)
+        }
+
+    /** Gleiche Namenslogik wie [addDownloaded]: `<id>.<endung>`, Endung srt oder vtt. */
+    private fun copyToAppStorage(id: String, name: String, bytes: ByteArray): Uri {
+        val ext = name.substringAfterLast('.', "srt").lowercase().takeIf { it == "srt" || it == "vtt" } ?: "srt"
+        val target = java.io.File(subtitleDir, "$id.$ext")
+        target.writeBytes(bytes)
+        return Uri.fromFile(target)
     }
 
     enum class LookupResult { MATCHED, NO_MATCH, OFFLINE }
@@ -224,12 +273,12 @@ class SubtitleRepository(private val context: Context, private val dao: Subtitle
      * Ohne Treffer bleibt eine vorhandene Zuordnung unverändert.
      */
     suspend fun lookupPoster(file: SubtitleFile, queryOverride: String? = null): LookupResult {
-        if (!TmdbClient.isConfigured) return LookupResult.OFFLINE
+        if (!titles.isConfigured) return LookupResult.OFFLINE
         val parsed = queryOverride?.takeIf { it.isNotBlank() }
             ?.let { q -> TitleParser.parse(q).let { p -> p.copy(title = p.title.ifBlank { q }) } }
             ?: TitleParser.parse(file.name)
         val match = try {
-            TmdbClient.findBest(parsed)
+            titles.findBest(parsed)
         } catch (e: kotlin.coroutines.cancellation.CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -295,12 +344,13 @@ class SubtitleRepository(private val context: Context, private val dao: Subtitle
             if (it.moveToFirst()) it.getString(0) else null
         } ?: uri.lastPathSegment ?: "Untertitel.srt"
 
-    private fun readText(uri: Uri): String {
+    private fun readText(uri: Uri): String = SubtitleDecoder.decode(readBytes(uri))
+
+    private fun readBytes(uri: Uri): ByteArray {
         val input = context.contentResolver.openInputStream(uri) ?: error("Datei kann nicht gelesen werden")
         // Obergrenze gegen versehentlich gewählte Videodateien; echte Untertitel sind weit kleiner
-        val bytes = input.use { readLimited(it, MAX_SUBTITLE_BYTES) }
+        return input.use { readLimited(it, MAX_SUBTITLE_BYTES) }
             ?: throw IllegalArgumentException("Datei ist zu groß für eine Untertiteldatei")
-        return SubtitleDecoder.decode(bytes)
     }
 
     private companion object {
