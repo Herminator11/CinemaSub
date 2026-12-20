@@ -65,7 +65,6 @@ import java.util.TimeZone
 object Sel {
     const val SEARCH_TITLE = "UNTERTITEL FINDEN"
     const val SETTINGS_TITLE = "EINSTELLUNGEN"
-    const val BACKDROP_CHIP = "55 %" // Hintergrund-Auswahl im Darstellungsblock
     const val SYNC_CHIP = "Sync"
     const val SYNC_PANEL = "Offset zurücksetzen"
     const val SPEED_CHIP = "1×"
