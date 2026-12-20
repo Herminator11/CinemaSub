@@ -12,6 +12,13 @@ Laufender Umbau: `docs/umbauplan.md` (Phasen, Freigabe-Stellen, Arbeitsweise mit
 - Lint: `./gradlew :app:lintDebug`
 - Manuelle Geräte-Testliste: `TESTLISTE.md`
 
+## Testen ohne Zeitverschwendung
+
+- Nur testen, was sich geändert hat. Was schon geprüft und grün ist, nicht noch einmal durchgehen.
+- Gerätetests decken nur neues oder geändertes Verhalten ab, plus das, was JVM-Tests nicht sehen können (echte Bildschirmbreite, Gesten, Bild-im-Bild). Bereits bestandene Punkte aus früheren Gerätetests (`docs/geraetetest-*.md`) werden nicht wiederholt.
+- Den vollen Unit- und Screenshot-Lauf einmal vor dem Zusammenführen bzw. Commit machen, nicht nach jeder Kleinigkeit; dazwischen nur gezielt die betroffenen Tests (`--tests "*Name*"`).
+- Ergebnisse kurz melden, nicht jeden bestandenen Einzelschritt aufzählen.
+
 ## Datensicherheit (höchste Priorität)
 
 Die installierte App `com.cinemasub.app` auf dem Handy enthält echte Nutzerdaten. Am 19.12.2026 wurde sie durch einen Fremdbuild mit derselben `applicationId` überschrieben und per `pm clear` geleert; es gab keine Sicherung.
