@@ -59,6 +59,15 @@ data class AppSettings(
         .put("subtitleOutline", subtitleOutline.name)
         .put("subtitlePosition", subtitlePosition.name)
 
+    /** Nur die Darstellungswerte (Schrift, Farbe, Stärke, Kante, Position) auf Standard; alles andere bleibt. */
+    fun withDefaultAppearance(): AppSettings {
+        val d = AppSettings()
+        return copy(
+            subtitleFont = d.subtitleFont, subtitleColor = d.subtitleColor, subtitleWeight = d.subtitleWeight,
+            subtitleOutline = d.subtitleOutline, subtitlePosition = d.subtitlePosition,
+        )
+    }
+
     companion object {
         private inline fun <reified E : Enum<E>> enumOr(o: JSONObject, key: String, default: E): E =
             enumValues<E>().firstOrNull { it.name == o.optString(key) } ?: default
@@ -66,9 +75,13 @@ data class AppSettings(
         val SKIP_OPTIONS = listOf(5, 10, 30)
         val BOOST_OPTIONS = listOf(1.5f, 2f, 3f, 4f)
 
-        /** Liest Einstellungen tolerant: fehlende oder unsinnige Werte fallen auf den Standard zurück. */
-        fun fromJson(o: JSONObject?): AppSettings {
-            val d = AppSettings()
+        /**
+         * Liest Einstellungen tolerant: Fehlende oder unsinnige Werte fallen auf [base] zurück. Beim Laden ist das der
+         * Standard, beim Wiederherstellen einer Sicherung der aktuelle Stand (E3: nichts überschreiben, was die Sicherung
+         * nicht enthält).
+         */
+        fun fromJson(o: JSONObject?, base: AppSettings = AppSettings()): AppSettings {
+            val d = base
             if (o == null) return d
             return AppSettings(
                 defaultFontSize = o.optInt("defaultFontSize", d.defaultFontSize).coerceIn(24, 80),
@@ -76,7 +89,7 @@ data class AppSettings(
                 keepScreenOn = o.optBoolean("keepScreenOn", d.keepScreenOn),
                 skipSeconds = o.optInt("skipSeconds", d.skipSeconds).takeIf { it in SKIP_OPTIONS } ?: d.skipSeconds,
                 boostSpeed = o.optDouble("boostSpeed", d.boostSpeed.toDouble()).toFloat().takeIf { it in BOOST_OPTIONS } ?: d.boostSpeed,
-                swipeSensitivity = SwipeSensitivity.entries.firstOrNull { it.name == o.optString("swipeSensitivity") } ?: d.swipeSensitivity,
+                swipeSensitivity = enumOr(o, "swipeSensitivity", d.swipeSensitivity),
                 searchLanguage = o.optString("searchLanguage").takeIf { code -> Languages.all.any { it.first == code } } ?: d.searchLanguage,
                 episodeTitleLanguage = o.optString("episodeTitleLanguage").takeIf { it == "de" || it == "en" } ?: d.episodeTitleLanguage,
                 subtitleFont = enumOr(o, "subtitleFont", d.subtitleFont),
@@ -99,6 +112,9 @@ class SettingsRepository(context: Context) {
         _settings.value = next
         prefs.edit().putString(KEY, next.toJson().toString()).apply()
     }
+
+    /** „Darstellung zurücksetzen“: Schrift, Farbe, Stärke, Kante und Position auf Standard (ein [update], kein Löschen). */
+    fun resetAppearance() = update { it.withDefaultAppearance() }
 
     private fun load(): AppSettings =
         runCatching { AppSettings.fromJson(prefs.getString(KEY, null)?.let(::JSONObject)) }.getOrDefault(AppSettings())

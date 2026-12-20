@@ -6,7 +6,8 @@ import org.json.JSONObject
 /** Ein Titel in der Sicherung; [contentName] ist der Pfad der Untertiteldatei im ZIP (oder null, wenn sie nicht lesbar war). */
 class BackupEntry(val file: SubtitleFile, val contentName: String?)
 
-class BackupData(val version: Int, val exportedAt: Long, val entries: List<BackupEntry>, val settings: AppSettings)
+/** [settings] ist null, wenn die Sicherung keinen `settings`-Block enthält; dann bleiben die aktuellen Einstellungen (E3). */
+class BackupData(val version: Int, val exportedAt: Long, val entries: List<BackupEntry>, val settings: AppSettings?)
 
 enum class MergeAction { ADD, UPDATE, SKIP }
 
@@ -64,7 +65,8 @@ object BackupCodec {
             .toString(2)
     }
 
-    fun decode(json: String): BackupData {
+    /** [currentSettings] ist der Rückfall für Einstellungen, die in der Sicherung fehlen oder ungültig sind (E3). */
+    fun decode(json: String, currentSettings: AppSettings = AppSettings()): BackupData {
         val root = JSONObject(json)
         require(root.optString("app") == "CinemaSub") { "Das ist keine CinemaSub-Sicherung" }
         val version = root.optInt("version", 0)
@@ -101,7 +103,7 @@ object BackupCodec {
                 str("contentName"),
             )
         }
-        return BackupData(version, root.optLong("exportedAt", 0), entries, AppSettings.fromJson(root.optJSONObject("settings")))
+        return BackupData(version, root.optLong("exportedAt", 0), entries, root.optJSONObject("settings")?.let { AppSettings.fromJson(it, currentSettings) })
     }
 
     /** Neuer Titel → hinzufügen; vorhandener → nur überschreiben, wenn die Sicherung neuer genutzt wurde. */

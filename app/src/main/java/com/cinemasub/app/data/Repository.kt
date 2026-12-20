@@ -122,7 +122,7 @@ class SubtitleRepository(private val context: Context, private val dao: Subtitle
                 if (entry.isDirectory) continue
                 if (entry.name == BackupCodec.LIBRARY_NAME) {
                     val bytes = readLimited(zip, 20 * 1024 * 1024) ?: throw IllegalArgumentException("Die Sicherung ist beschädigt (library.json zu groß)")
-                    val parsed = BackupCodec.decode(bytes.toString(Charsets.UTF_8))
+                    val parsed = BackupCodec.decode(bytes.toString(Charsets.UTF_8), settings.settings.value)
                     data = parsed
                     parsed.entries.forEach { e ->
                         val action = BackupCodec.decide(existing[e.file.id], e.file)
@@ -157,7 +157,8 @@ class SubtitleRepository(private val context: Context, private val dao: Subtitle
             dao.insert(file)
             if (action == MergeAction.ADD) added++ else updated++
         }
-        settings.update { parsed.settings }
+        // E3: Ohne settings-Block bleibt alles, wie es ist; fehlende Einzelwerte hat decode() schon aus dem aktuellen Stand übernommen.
+        parsed.settings?.let { restoredSettings -> settings.update { restoredSettings } }
         ImportResult(added, updated, skipped, missing)
     }
 
