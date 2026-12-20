@@ -39,7 +39,7 @@
     <string name="player_tab_sync">Sync</string>
     <string name="player_tab_appearance">Darstellung</string>
     <string name="player_sheet_close">Schließen</string>
-    <string name="player_sync_hint">Verschiebt die Untertitel gegenüber der Filmzeit. Positiv = Untertitel erscheinen früher.</string>
+    <string name="player_sync_hint">Verschiebt die Untertitel gegenüber der Filmzeit: − wenn die Untertitel zu früh kommen, + wenn sie hinterherhinken.</string>
     <string name="player_offset_label">Sync-Offset</string>
     <string name="player_offset_reset">Offset zurücksetzen</string>
     <string name="player_step_minus_5s">−5 s</string>
