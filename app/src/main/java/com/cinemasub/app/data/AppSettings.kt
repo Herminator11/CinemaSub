@@ -27,9 +27,6 @@ enum class SubtitleOutline(val label: String) { SHADOW("Schatten"), OUTLINE("Kon
 
 enum class SubtitlePosition(val label: String) { TOP("Oben"), CENTER("Mitte"), BOTTOM("Unten") }
 
-/** Abgedunkelte Fläche hinter dem Untertitel; [alpha] ist ihre Deckkraft, [OFF] zeichnet nichts. */
-enum class SubtitleBackdrop(val label: String, val alpha: Float) { OFF("Aus", 0f), P35("35 %", .35f), P55("55 %", .55f), P85("85 %", .85f) }
-
 /** Globale Standardwerte und Bedienung. Pro Titel gespeicherte Werte (Schrift, Helligkeit …) haben Vorrang. */
 data class AppSettings(
     val defaultFontSize: Int = 40,
@@ -45,7 +42,6 @@ data class AppSettings(
     val subtitleWeight: SubtitleWeight = SubtitleWeight.MEDIUM,
     val subtitleOutline: SubtitleOutline = SubtitleOutline.SHADOW,
     val subtitlePosition: SubtitlePosition = SubtitlePosition.CENTER,
-    val subtitleBackdrop: SubtitleBackdrop = SubtitleBackdrop.OFF,
 ) {
     /** Für Sicherungsdatei. */
     fun toJson(): JSONObject = JSONObject()
@@ -62,14 +58,13 @@ data class AppSettings(
         .put("subtitleWeight", subtitleWeight.name)
         .put("subtitleOutline", subtitleOutline.name)
         .put("subtitlePosition", subtitlePosition.name)
-        .put("subtitleBackdrop", subtitleBackdrop.name)
 
-    /** Nur die Darstellungswerte (Schrift, Farbe, Stärke, Kante, Position, Hintergrund) auf Standard; alles andere bleibt. */
+    /** Nur die Darstellungswerte (Schrift, Farbe, Stärke, Kante, Position) auf Standard; alles andere bleibt. */
     fun withDefaultAppearance(): AppSettings {
         val d = AppSettings()
         return copy(
             subtitleFont = d.subtitleFont, subtitleColor = d.subtitleColor, subtitleWeight = d.subtitleWeight,
-            subtitleOutline = d.subtitleOutline, subtitlePosition = d.subtitlePosition, subtitleBackdrop = d.subtitleBackdrop,
+            subtitleOutline = d.subtitleOutline, subtitlePosition = d.subtitlePosition,
         )
     }
 
@@ -102,7 +97,6 @@ data class AppSettings(
                 subtitleWeight = enumOr(o, "subtitleWeight", d.subtitleWeight),
                 subtitleOutline = enumOr(o, "subtitleOutline", d.subtitleOutline),
                 subtitlePosition = enumOr(o, "subtitlePosition", d.subtitlePosition),
-                subtitleBackdrop = enumOr(o, "subtitleBackdrop", d.subtitleBackdrop),
             )
         }
     }
@@ -119,7 +113,7 @@ class SettingsRepository(context: Context) {
         prefs.edit().putString(KEY, next.toJson().toString()).apply()
     }
 
-    /** „Darstellung zurücksetzen“: Schrift, Farbe, Stärke, Kante, Position und Hintergrund auf Standard (ein [update], kein Löschen). */
+    /** „Darstellung zurücksetzen“: Schrift, Farbe, Stärke, Kante und Position auf Standard (ein [update], kein Löschen). */
     fun resetAppearance() = update { it.withDefaultAppearance() }
 
     private fun load(): AppSettings =

@@ -4,7 +4,6 @@ import com.cinemasub.app.data.AppSettings
 import com.cinemasub.app.data.BackupCodec
 import com.cinemasub.app.data.BackupEntry
 import com.cinemasub.app.data.MergeAction
-import com.cinemasub.app.data.SubtitleBackdrop
 import com.cinemasub.app.data.SubtitleFile
 import com.cinemasub.app.data.SubtitleColor
 import com.cinemasub.app.data.SubtitleFont
@@ -30,7 +29,7 @@ class BackupCodecTest {
     @Test fun roundTripKeepsEveryField() {
         val settings = AppSettings(defaultFontSize = 60, skipSeconds = 10, boostSpeed = 3f, swipeSensitivity = SwipeSensitivity.HIGH, searchLanguage = "de",
             subtitleFont = SubtitleFont.SERIF, subtitleColor = SubtitleColor.DIM, subtitleWeight = SubtitleWeight.BOLD,
-            subtitleOutline = SubtitleOutline.OUTLINE, subtitlePosition = SubtitlePosition.BOTTOM, subtitleBackdrop = SubtitleBackdrop.P85)
+            subtitleOutline = SubtitleOutline.OUTLINE, subtitlePosition = SubtitlePosition.BOTTOM)
         val json = BackupCodec.encode(listOf(BackupEntry(file(), "subtitles/abc-123.srt")), settings, 999)
         val data = BackupCodec.decode(json)
         assertEquals(1, data.entries.size)
@@ -80,12 +79,12 @@ class BackupCodecTest {
         assertEquals(SubtitleColor.WHITE, AppSettings.fromJson(JSONObject().put("subtitleColor", "PINK")).subtitleColor)
     }
 
-    // --- Phase 6: Hintergrund hinter dem Untertitel und E3 (Wiederherstellen überschreibt nichts, was fehlt) ---
+    // --- Phase 6: E3 (Wiederherstellen überschreibt nichts, was fehlt) ---
 
     /** Aktueller Stand auf dem Gerät, der beim Wiederherstellen als Rückfall dient. */
-    private val current = AppSettings(defaultFontSize = 56, skipSeconds = 30, subtitleColor = SubtitleColor.YELLOW, subtitleBackdrop = SubtitleBackdrop.P35)
+    private val current = AppSettings(defaultFontSize = 56, skipSeconds = 30, subtitleColor = SubtitleColor.YELLOW)
 
-    /** `library.json`, wie sie die App vor Phase 6 geschrieben hat (ohne `subtitleBackdrop`). */
+    /** `library.json`, wie sie die App vor Phase 6 geschrieben hat . */
     private val oldLibraryJson = """
         {
           "app": "CinemaSub", "version": 1, "exportedAt": 1734600000000,
@@ -108,26 +107,6 @@ class BackupCodecTest {
         }
     """.trimIndent()
 
-    @Test fun backdropMissingKeepsBaseOrDefault() {
-        val o = AppSettings().toJson().apply { remove("subtitleBackdrop") }
-        assertEquals(SubtitleBackdrop.OFF, AppSettings.fromJson(o).subtitleBackdrop)
-        assertEquals(SubtitleBackdrop.P35, AppSettings.fromJson(o, current).subtitleBackdrop)
-    }
-
-    @Test fun backdropSurvivesRoundTrip() {
-        SubtitleBackdrop.entries.forEach { b ->
-            val data = BackupCodec.decode(BackupCodec.encode(emptyList(), AppSettings(subtitleBackdrop = b), 1), current)
-            assertEquals(b, data.settings!!.subtitleBackdrop)
-        }
-    }
-
-    @Test fun invalidBackdropFallsBackToBase() {
-        val o = JSONObject().put("subtitleBackdrop", "P99")
-        assertEquals(SubtitleBackdrop.OFF, AppSettings.fromJson(o).subtitleBackdrop)
-        assertEquals(SubtitleBackdrop.P35, AppSettings.fromJson(o, current).subtitleBackdrop)
-        assertEquals(SubtitleBackdrop.P35, AppSettings.fromJson(JSONObject().put("subtitleBackdrop", 55), current).subtitleBackdrop)
-    }
-
     @Test fun completeOldLibraryJsonImports() {
         val data = BackupCodec.decode(oldLibraryJson, current)
         assertEquals(1, data.version)
@@ -138,11 +117,8 @@ class BackupCodecTest {
             swipeSensitivity = SwipeSensitivity.LOW, searchLanguage = "de", episodeTitleLanguage = "en",
             subtitleFont = SubtitleFont.BARLOW, subtitleColor = SubtitleColor.DIM, subtitleWeight = SubtitleWeight.BOLD,
             subtitleOutline = SubtitleOutline.OUTLINE, subtitlePosition = SubtitlePosition.BOTTOM,
-            subtitleBackdrop = SubtitleBackdrop.P35, // fehlt in der alten Sicherung → aktueller Wert bleibt (E3)
         )
         assertEquals(expected, data.settings)
-        // Ohne aktuellen Stand (z. B. frische Installation) kommt für das neue Feld der Standard heraus.
-        assertEquals(SubtitleBackdrop.OFF, BackupCodec.decode(oldLibraryJson).settings!!.subtitleBackdrop)
     }
 
     @Test fun backupWithoutSettingsBlockLeavesSettingsAlone() {
@@ -162,17 +138,17 @@ class BackupCodecTest {
         assertEquals(current.copy(subtitleFont = SubtitleFont.MONO), restored)
     }
 
-    @Test fun defaultAppearanceResetsExactlyTheSixAppearanceValues() {
+    @Test fun defaultAppearanceResetsExactlyTheFiveAppearanceValues() {
         val custom = AppSettings(
             defaultFontSize = 72, defaultBrightness = 40, keepScreenOn = false, skipSeconds = 30, boostSpeed = 4f,
             swipeSensitivity = SwipeSensitivity.HIGH, searchLanguage = "de", episodeTitleLanguage = "en",
             subtitleFont = SubtitleFont.MONO, subtitleColor = SubtitleColor.CYAN, subtitleWeight = SubtitleWeight.BOLD,
-            subtitleOutline = SubtitleOutline.NONE, subtitlePosition = SubtitlePosition.TOP, subtitleBackdrop = SubtitleBackdrop.P85,
+            subtitleOutline = SubtitleOutline.NONE, subtitlePosition = SubtitlePosition.TOP,
         )
         val d = AppSettings()
         val expected = custom.copy(
             subtitleFont = d.subtitleFont, subtitleColor = d.subtitleColor, subtitleWeight = d.subtitleWeight,
-            subtitleOutline = d.subtitleOutline, subtitlePosition = d.subtitlePosition, subtitleBackdrop = d.subtitleBackdrop,
+            subtitleOutline = d.subtitleOutline, subtitlePosition = d.subtitlePosition,
         )
         assertEquals(expected, custom.withDefaultAppearance())
     }

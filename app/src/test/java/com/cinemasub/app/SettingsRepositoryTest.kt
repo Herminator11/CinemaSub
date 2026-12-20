@@ -3,7 +3,6 @@ package com.cinemasub.app
 import android.content.Context
 import com.cinemasub.app.data.AppSettings
 import com.cinemasub.app.data.SettingsRepository
-import com.cinemasub.app.data.SubtitleBackdrop
 import com.cinemasub.app.data.SubtitleColor
 import com.cinemasub.app.data.SubtitleFont
 import com.cinemasub.app.data.SubtitleOutline
@@ -28,7 +27,7 @@ class SettingsRepositoryTest {
             defaultFontSize = 72, defaultBrightness = 40, keepScreenOn = false, skipSeconds = 30, boostSpeed = 4f,
             swipeSensitivity = SwipeSensitivity.HIGH, searchLanguage = "de", episodeTitleLanguage = "en",
             subtitleFont = SubtitleFont.MONO, subtitleColor = SubtitleColor.CYAN, subtitleWeight = SubtitleWeight.BOLD,
-            subtitleOutline = SubtitleOutline.NONE, subtitlePosition = SubtitlePosition.TOP, subtitleBackdrop = SubtitleBackdrop.P85,
+            subtitleOutline = SubtitleOutline.NONE, subtitlePosition = SubtitlePosition.TOP,
         )
         val repo = SettingsRepository(context)
         repo.update { custom }
@@ -38,7 +37,7 @@ class SettingsRepositoryTest {
         val d = AppSettings()
         val expected = custom.copy(
             subtitleFont = d.subtitleFont, subtitleColor = d.subtitleColor, subtitleWeight = d.subtitleWeight,
-            subtitleOutline = d.subtitleOutline, subtitlePosition = d.subtitlePosition, subtitleBackdrop = d.subtitleBackdrop,
+            subtitleOutline = d.subtitleOutline, subtitlePosition = d.subtitlePosition,
         )
         assertEquals(expected, repo.settings.value)
         // Gespeichert, nicht nur im Speicher: ein neues Repository liest denselben Stand.
