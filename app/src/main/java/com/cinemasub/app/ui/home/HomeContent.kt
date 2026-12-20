@@ -36,7 +36,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -53,7 +54,7 @@ import kotlinx.coroutines.delay
 private val FabClearance = 96.dp
 /** Querformat: Der FAB schrumpft zum Symbol, die Karten lassen rechts seine Spalte frei (Gerätetest 20.12.). */
 private val FabColumn = 88.dp
-private const val COMPACT_HEIGHT_DP = 480
+private val CompactHeight = 480.dp
 
 /** Bibliothek ohne ViewModel: zeigt [state] und meldet Eingaben über [actions]. */
 @Composable
@@ -63,7 +64,7 @@ fun HomeContent(state: HomeState, actions: HomeActions, snackbar: SnackbarHostSt
     BackHandler(enabled = searching) { closeSearch() } // H-F8
     val hasFiles = !state.all.isNullOrEmpty()
     // Im Querformat passt die Liste oft ohne Scrollen auf den Schirm; der untere Abstand hilft dann nicht.
-    val compactHeight = LocalConfiguration.current.screenHeightDp < COMPACT_HEIGHT_DP
+    val compactHeight = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() } < CompactHeight
 
     Scaffold(
         modifier = Modifier.cinemaBackground(),
