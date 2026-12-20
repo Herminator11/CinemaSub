@@ -5,6 +5,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.navigation.toRoute
 import coil3.ImageLoader
 import com.cinemasub.app.data.AppDatabase
+import com.cinemasub.app.data.FileDetailsReader
 import com.cinemasub.app.data.SettingsRepository
 import com.cinemasub.app.data.SubdlClient
 import com.cinemasub.app.data.SubtitleRepository
@@ -41,6 +42,9 @@ class AppModule {
     @Single
     fun provideSubtitleRepository(context: Context, db: AppDatabase, settings: SettingsRepository): SubtitleRepository =
         SubtitleRepository(context, db.subtitleFileDao(), settings)
+
+    @Single
+    fun provideFileDetailsReader(context: Context): FileDetailsReader = FileDetailsReader(context)
 
     // Netzwerkquellen der Suche als Schnittstellen, damit Tests Fakes einsetzen können
     @Single
