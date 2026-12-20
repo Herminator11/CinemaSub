@@ -33,6 +33,9 @@ class SettingsViewModel(private val repo: SubtitleRepository) : ViewModel() {
 
     fun update(transform: (AppSettings) -> AppSettings) = repo.settings.update(transform)
 
+    /** Darstellung (Schrift, Farbe, Stärke, Kante, Position, Hintergrund) auf Standard; Größe und Bedienung bleiben. */
+    fun resetAppearance() = repo.settings.resetAppearance()
+
     /** Wechselt die Sprache der Folgentitel und lädt sie neu. */
     fun setEpisodeLanguage(code: String) {
         if (code == repo.settings.settings.value.episodeTitleLanguage) return
