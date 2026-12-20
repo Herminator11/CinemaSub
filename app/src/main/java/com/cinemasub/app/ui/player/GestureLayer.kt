@@ -8,7 +8,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.contentDescription
@@ -59,6 +61,7 @@ internal fun GestureLayer(
     val currentBrightness by rememberUpdatedState(brightness)
     val stepSeconds by rememberUpdatedState(skipSeconds)
     val stepDp by rememberUpdatedState(swipeStepDp)
+    val haptics by rememberUpdatedState(LocalHapticFeedback.current)
 
     val toggleLabel = stringResource(if (controlsVisible) R.string.player_controls_hide else R.string.player_controls_show)
     val actions = listOf(
@@ -93,7 +96,11 @@ internal fun GestureLayer(
                             else -> cb.onTogglePlay()
                         }
                     },
-                    onLongPress = { cb.onBoost(true) },
+                    onLongPress = {
+                        // Kurzer Ruck beim Start von Halten für 2× (respektiert die Systemeinstellung), nicht beim Loslassen
+                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                        cb.onBoost(true)
+                    },
                 )
             }
             .pointerInput(Unit) {
