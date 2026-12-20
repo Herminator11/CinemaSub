@@ -3,6 +3,7 @@ package com.cinemasub.app.data
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import androidx.core.net.toUri
 import android.provider.OpenableColumns
 import com.cinemasub.app.parser.SubtitleDecoder
 import com.cinemasub.app.parser.SubtitleParsers
@@ -254,7 +255,7 @@ class SubtitleRepository(
     /** Eine Datei der Bibliothek mit gleichem Namen und gleichem Inhalt (nur lesbare Einträge zählen). */
     private suspend fun findSameContent(name: String, bytes: ByteArray): SubtitleFile? =
         dao.getAll().filter { it.name == name }.firstOrNull { f ->
-            runCatching { readBytes(Uri.parse(f.uri)).contentEquals(bytes) }.getOrDefault(false)
+            runCatching { readBytes(f.uri.toUri()).contentEquals(bytes) }.getOrDefault(false)
         }
 
     /** Gleiche Namenslogik wie [addDownloaded]: `<id>.<endung>`, Endung srt oder vtt. */
