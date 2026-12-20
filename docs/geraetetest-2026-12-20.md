@@ -36,3 +36,10 @@ Gerät: Samsung SM-S931B, Android 17. Getestet wurde nur „CinemaSub Dev“ (`c
 - Bild-im-Bild unter Android 12 (kein Gerät)
 
 Hinweis für spätere adb-Tests: Die Player-Steuerung blendet sich nach wenigen Sekunden aus. Ein Tipp nach einer Pause blendet sie dann nur ein; vor jedem Tipp den Zustand prüfen. `uiautomator dump` direkt vor einem Tipp kann ihn verschlucken.
+
+## Nachtest Phase 6 (nur Neues)
+
+Backup vorher: `cinemasub-sicherung-2026-12-20 (1).zip` aus der echten App (10:17), Kopie unter `~/CinemaSub-Backups/`.
+
+- Tab „Darstellung“: Farbe und Größe wirken sofort auf den echten Untertitel; „Darstellung zurücksetzen“ bringt Farbe und Titelgröße (40) zurück (E2). Querformat: Sheet scrollt, Untertitel bleibt sichtbar.
+- **Behoben:** „Darstellung“ brach im Hochformat (411 dp) in zwei Zeilen um. Die Tabs nutzen jetzt den Inhalt-Parameter ohne 16 dp Innenabstand; auf dem Gerät geprüft.

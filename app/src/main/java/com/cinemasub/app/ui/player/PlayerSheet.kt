@@ -41,6 +41,8 @@ import com.cinemasub.app.R
 import com.cinemasub.app.ui.formatSpeed
 import com.cinemasub.app.ui.theme.top
 
+private val TabMinHeight = 48.dp
+
 internal enum class PlayerSheetTab(val label: Int) {
     SPEED(R.string.player_tab_speed), SYNC(R.string.player_tab_sync), APPEARANCE(R.string.player_tab_appearance),
 }
@@ -78,12 +80,20 @@ internal fun PlayerSheet(
                     containerColor = MaterialTheme.colorScheme.surface,
                 ) {
                     PlayerSheetTab.entries.forEach { t ->
+                        // Inhalt statt text-Parameter: Der setzt 16 dp Innenabstand je Seite, und „Darstellung"
+                        // brach auf einem 411-dp-Handy in zwei Zeilen um (Gerätetest 20.12.).
                         Tab(
                             selected = t == tab, onClick = { onTabChange(t) },
-                            text = { Text(stringResource(t.label)) },
+                            modifier = Modifier.heightIn(min = TabMinHeight),
                             selectedContentColor = MaterialTheme.colorScheme.primary,
                             unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+                        ) {
+                            Text(
+                                stringResource(t.label), maxLines = 1, softWrap = false,
+                                style = MaterialTheme.typography.labelLarge,
+                                modifier = Modifier.padding(horizontal = 4.dp),
+                            )
+                        }
                     }
                 }
                 IconButton(onClick = onDismiss) { Icon(Icons.Rounded.Close, stringResource(R.string.player_sheet_close)) }
