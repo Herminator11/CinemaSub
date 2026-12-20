@@ -41,10 +41,12 @@ import com.cinemasub.app.R
 import com.cinemasub.app.ui.formatSpeed
 import com.cinemasub.app.ui.theme.top
 
-internal enum class PlayerSheetTab(val label: Int) { SPEED(R.string.player_tab_speed), SYNC(R.string.player_tab_sync) }
+internal enum class PlayerSheetTab(val label: Int) {
+    SPEED(R.string.player_tab_speed), SYNC(R.string.player_tab_sync), APPEARANCE(R.string.player_tab_appearance),
+}
 
 /**
- * Ein Panel von unten mit Tabs Tempo und Sync (P-M5, P-S6) statt zwei selbstgebauter Panels.
+ * Ein Panel von unten mit Tabs Tempo, Sync und Darstellung (P-M5, P-S6) statt selbstgebauter Panels.
  * Der Scrim ist durchsichtig und die Höhe begrenzt, damit der Untertitel sichtbar bleibt, während man ihn abgleicht;
  * die gemessene Höhe meldet [onHeightChange], damit die Untertitelebene darüber Platz macht.
  */
@@ -56,6 +58,7 @@ internal fun PlayerSheet(
     state: PlayerUiState,
     actions: PlayerActions,
     maxHeight: Dp,
+    compact: Boolean,
     onHeightChange: (Int) -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -89,6 +92,7 @@ internal fun PlayerSheet(
             when (tab) {
                 PlayerSheetTab.SPEED -> SpeedTab(state.speed, onPick = { actions.setSpeed(it); onDismiss() })
                 PlayerSheetTab.SYNC -> SyncTab(state, actions)
+                PlayerSheetTab.APPEARANCE -> AppearanceTab(state, actions, compact)
             }
         }
     }

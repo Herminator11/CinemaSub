@@ -146,6 +146,7 @@ internal fun CinemaPlayer(
             PlayerSheet(
                 tab = tab, onTabChange = { sheetTab = it }, state = state, actions = actions,
                 maxHeight = maxHeight * if (compact) PlayerLayout.SHEET_MAX_FRACTION_COMPACT else PlayerLayout.SHEET_MAX_FRACTION,
+                compact = compact,
                 onHeightChange = { sheetHeightPx = it },
                 onDismiss = ::closeSheet,
             )

@@ -37,6 +37,7 @@
     <!-- Panel von unten -->
     <string name="player_tab_speed">Tempo</string>
     <string name="player_tab_sync">Sync</string>
+    <string name="player_tab_appearance">Darstellung</string>
     <string name="player_sheet_close">Schließen</string>
     <string name="player_sync_hint">Verschiebt die Untertitel gegenüber der Filmzeit. Positiv = Untertitel erscheinen früher.</string>
     <string name="player_offset_label">Sync-Offset</string>
@@ -47,11 +48,6 @@
     <string name="player_step_plus_01s">+0,1 s</string>
     <string name="player_step_plus_1s">+1 s</string>
     <string name="player_step_plus_5s">+5 s</string>
-    <string name="player_font_size">Schriftgröße  %1$d</string>
-    <string name="player_font_smaller">A−</string>
-    <string name="player_font_smaller_description">Schrift kleiner</string>
-    <string name="player_font_larger">A+</string>
-    <string name="player_font_larger_description">Schrift größer</string>
     <string name="player_brightness">Kino-Helligkeit  %1$d %%</string>
     <string name="player_brightness_label">Kino-Helligkeit</string>
     <string name="player_brightness_value">%1$d %%</string>
