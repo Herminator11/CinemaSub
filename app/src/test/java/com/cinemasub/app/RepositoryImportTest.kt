@@ -91,6 +91,18 @@ class RepositoryImportTest {
         assertTrue(repo.import(content("c/thebear.srt", srt.replace("chef", "Chef!"))).isNew)
     }
 
+    @Test fun safPickAfterOpenWithCopyIsRecognizedAsDuplicate() = runBlocking {
+        persistAllowed = false
+        val copied = repo.import(content("share/thebear.srt")).file
+        // Später dieselbe Datei über die Dateiauswahl: andere URI, Dauerberechtigung klappt
+        persistAllowed = true
+        val picked = repo.import(content("tree/thebear.srt"))
+        assertFalse(picked.isNew)
+        assertEquals(copied.id, picked.file.id)
+        assertTrue(persisted.isEmpty()) // keine Berechtigung für eine Dublette
+        assertEquals(1, db.subtitleFileDao().getAll().size)
+    }
+
     @Test fun emptyFileLeavesNoCopyBehind() = runBlocking {
         persistAllowed = false
         val result = runCatching { repo.import(content("d/leer.srt", "kein Untertitel")) }

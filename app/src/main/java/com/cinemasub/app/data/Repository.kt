@@ -229,13 +229,15 @@ class SubtitleRepository(
         val entries = SubtitleParsers.forFileName(name).parse(SubtitleDecoder.decode(bytes))
         require(entries.isNotEmpty()) { "Keine Untertitel in der Datei gefunden" }
 
+        // Dieselbe Datei über einen anderen Weg (Dateiauswahl nach „Öffnen mit“ oder umgekehrt): kein zweiter Eintrag
+        findSameContent(name, bytes)?.let { return@withContext ImportOutcome(it, isNew = false, lookup = null) }
+
         val id = UUID.randomUUID().toString()
         // Erst nach erfolgreicher Prüfung dauerhaft merken, damit Fehlimporte keine Berechtigung hinterlassen
         val storedUri = try {
             persistPermission(uri)
             uri
         } catch (_: SecurityException) {
-            findSameContent(name, bytes)?.let { return@withContext ImportOutcome(it, isNew = false, lookup = null) }
             copyToAppStorage(id, name, bytes)
         }
         val file = SubtitleFile(
@@ -293,7 +295,8 @@ class SubtitleRepository(
         }
         val changedShow = match.id != latest.tmdbId || match.mediaType != latest.mediaType
         dao.updateMatch(file.id, match.id, match.title, match.mediaType, match.year, match.posterPath, resetEpisode = changedShow)
-        dao.get(file.id)?.let { lookupEpisodeTitles(listOf(it)) }
+        // Folgentitel im Hintergrund: Der Treffer steht schon fest, und der Import wartet nur kurz auf MATCHED
+        dao.get(file.id)?.let { appScope.launch { lookupEpisodeTitles(listOf(it)) } }
         return LookupResult.MATCHED
     }
 
