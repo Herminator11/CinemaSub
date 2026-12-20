@@ -73,7 +73,7 @@ fun SettingsScreen(vm: SettingsViewModel, onBack: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             NewTitlesSection(s, vm::update)
-            AppearanceSection(s, vm::update)
+            AppearanceSection(s, vm::update, vm::resetAppearance)
             ControlsSection(s, vm::update)
             SearchLanguageSection(s, vm::update)
             SeriesSection(s, vm::setEpisodeLanguage)
