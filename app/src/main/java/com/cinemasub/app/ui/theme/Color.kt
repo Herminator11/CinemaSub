@@ -112,7 +112,9 @@ object PlayerColors {
     val unlockFill = Color(0xFF222222)
 }
 
-/** Untertitel: Kontur und Schatten. Textfarbe und Größe sind Nutzerwerte aus AppSettings. */
+/** Untertitel: Kontur, Schatten und Hintergrundfläche. Textfarbe, Größe und Deckkraft der Fläche sind Nutzerwerte aus AppSettings. */
 object SubtitleColors {
     val edge = Color.Black
+    /** Fläche hinter dem Text; die Deckkraft kommt aus `SubtitleBackdrop.alpha`. */
+    val backdrop = Color.Black
 }
