@@ -3,7 +3,7 @@ package com.cinemasub.app.ui.components
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -19,12 +19,15 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -36,6 +39,7 @@ import com.cinemasub.app.data.SubtitleOutline
 import com.cinemasub.app.data.SubtitlePosition
 import com.cinemasub.app.data.SubtitleWeight
 import com.cinemasub.app.ui.SubtitleText
+import com.cinemasub.app.ui.subtitleTextStyle
 import com.cinemasub.app.ui.theme.PlayerColors
 
 object AppearancePickerDefaults {
@@ -48,10 +52,11 @@ object AppearancePickerDefaults {
 }
 
 private val PreviewPadding = 12.dp
-/** Größte Vorschau-Schrift; darüber würde der zweizeilige Text die feste Höhe sprengen. */
+/** Größte Vorschau-Schrift (wie bisher in den Einstellungen). */
 private const val PREVIEW_MAX_SIZE = 36
-/** Zwei Zeilen à Zeilenhöhe 1,22 × Schriftgröße (wie in [SubtitleText]). */
-private const val PREVIEW_LINES_FACTOR = 2 * 1.22f
+/** Kleinste Vorschau-Schrift und Schrittweite beim Einpassen. */
+private const val PREVIEW_MIN_SIZE = 14
+private const val PREVIEW_SHRINK_STEP = 2
 
 /**
  * Darstellung des Untertitels: Vorschau, Auswahl von Schrift, Farbe, Stärke, Rand und Position, optional die
@@ -101,11 +106,14 @@ fun AppearancePicker(
 private fun PickerLabel(@StringRes text: Int) =
     Text(stringResource(text), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
 
-/** Vorschau auf schwarzem Grund wie im Saal, mit fester Höhe. */
+/**
+ * Vorschau auf schwarzem Grund wie im Saal, mit fester Höhe. Die Schrift wird so weit verkleinert, dass der Text
+ * hineinpasst (schmale Sheets brechen ihn in drei Zeilen um).
+ */
 @Composable
 private fun AppearancePreview(text: String, appearance: SubtitleAppearance, fontSize: Int, height: Dp) {
-    val maxSize = ((height - PreviewPadding * 2).value / PREVIEW_LINES_FACTOR).toInt().coerceAtMost(PREVIEW_MAX_SIZE)
-    Box(
+    val measurer = rememberTextMeasurer()
+    BoxWithConstraints(
         Modifier.fillMaxWidth().height(height).clip(MaterialTheme.shapes.small)
             .background(PlayerColors.screen).padding(PreviewPadding),
         contentAlignment = when (appearance.position) {
@@ -113,7 +121,17 @@ private fun AppearancePreview(text: String, appearance: SubtitleAppearance, font
             SubtitlePosition.CENTER -> Alignment.Center
             SubtitlePosition.BOTTOM -> Alignment.BottomCenter
         },
-    ) { SubtitleText(text, appearance, fontSize.coerceAtMost(maxSize).toFloat()) }
+    ) {
+        val box = constraints
+        val size = remember(text, appearance, fontSize, box) {
+            var s = fontSize.coerceAtMost(PREVIEW_MAX_SIZE)
+            while (s > PREVIEW_MIN_SIZE &&
+                measurer.measure(text, subtitleTextStyle(appearance, s.toFloat()), constraints = Constraints(maxWidth = box.maxWidth)).size.height > box.maxHeight
+            ) s -= PREVIEW_SHRINK_STEP
+            s
+        }
+        SubtitleText(text, appearance, size.toFloat())
+    }
 }
 
 /** Größe in Schritten mit A−/A+; die Knöpfe tragen für TalkBack „Schrift kleiner/größer“. */

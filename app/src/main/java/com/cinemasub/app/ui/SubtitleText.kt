@@ -40,6 +40,15 @@ private const val OUTLINE_WIDTH_FACTOR = 0.14f
 private val SHADOW_OFFSET = Offset(0f, 3f)
 private const val SHADOW_BLUR = 12f
 
+/** Grundstil des Untertitels (ohne Farbe und Kante); auch zum Ausmessen der Vorschau. */
+internal fun subtitleTextStyle(appearance: SubtitleAppearance, fontSizeSp: Float) = TextStyle(
+    fontSize = fontSizeSp.sp,
+    lineHeight = (fontSizeSp * LINE_HEIGHT_FACTOR).sp,
+    fontFamily = fontFamilyOf(appearance.font),
+    fontWeight = FontWeight(appearance.weight.weight),
+    textAlign = TextAlign.Center,
+)
+
 /** Der Untertitel-Text im gewählten Aussehen – gemeinsam für Kino-Ansicht, schwebendes Fenster und Vorschau. */
 @Composable
 fun SubtitleText(text: String, settings: AppSettings, fontSizeSp: Float, modifier: Modifier = Modifier) =
@@ -49,13 +58,7 @@ fun SubtitleText(text: String, settings: AppSettings, fontSizeSp: Float, modifie
 @Composable
 fun SubtitleText(text: String, appearance: SubtitleAppearance, fontSizeSp: Float, modifier: Modifier = Modifier) {
     val color = Color(appearance.color.argb)
-    val base = TextStyle(
-        fontSize = fontSizeSp.sp,
-        lineHeight = (fontSizeSp * LINE_HEIGHT_FACTOR).sp,
-        fontFamily = fontFamilyOf(appearance.font),
-        fontWeight = FontWeight(appearance.weight.weight),
-        textAlign = TextAlign.Center,
-    )
+    val base = subtitleTextStyle(appearance, fontSizeSp)
     when (appearance.outline) {
         SubtitleOutline.OUTLINE -> {
             val strokePx = with(LocalDensity.current) { (fontSizeSp * OUTLINE_WIDTH_FACTOR).sp.toPx() }
