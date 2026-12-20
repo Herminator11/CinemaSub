@@ -55,7 +55,7 @@ class HomeImportMessageTest {
     private fun importAndAwait(name: String): HomeMessage {
         val uri = Uri.parse("content://test.provider/doc/$name")
         shadowOf(context.contentResolver).registerInputStreamSupplier(uri) { srt.byteInputStream() }
-        val vm = HomeViewModel(repo)
+        val vm = HomeViewModel(repo, com.cinemasub.app.data.FileDetailsReader(context))
         val received = mutableListOf<HomeMessage>()
         scope.launch { vm.messages.collect { received += it } }
         vm.import(uri)

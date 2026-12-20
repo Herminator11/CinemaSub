@@ -32,6 +32,7 @@ fun HomeScreen(vm: HomeViewModel, onOpen: (String) -> Unit, onFind: () -> Unit, 
     val expanded by vm.expanded.collectAsState()
     val busy by vm.busy.collectAsState()
     val undo by vm.undo.collectAsState()
+    val details by vm.details.collectAsState()
 
     val snackbar = remember { SnackbarHostState() }
     val resources = LocalResources.current
@@ -83,6 +84,7 @@ fun HomeScreen(vm: HomeViewModel, onOpen: (String) -> Unit, onFind: () -> Unit, 
                 onRefreshPoster = { vm.refreshPoster(it) },
                 onEditPosterQuery = { posterQuery = PosterQueryRequest(it) },
                 onLanguage = vm::setLanguage,
+                onDetails = vm::showDetails,
                 onReset = vm::reset,
                 onDelete = vm::delete,
             ),
@@ -101,5 +103,9 @@ fun HomeScreen(vm: HomeViewModel, onOpen: (String) -> Unit, onFind: () -> Unit, 
     posterQuery?.let { request ->
         val f = request.file
         PosterQueryDialog(f, request.initialQuery, onSearch = { vm.refreshPoster(f, it) }, onDismiss = { posterQuery = null })
+    }
+
+    details?.let { d ->
+        FileDetailsSheet(d, onOpenWith = { if (!openWith(context, d.file)) vm.noAppToOpen() }, onDismiss = vm::hideDetails)
     }
 }

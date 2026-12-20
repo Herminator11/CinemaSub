@@ -26,6 +26,7 @@ import coil3.annotation.DelicateCoilApi
 import coil3.annotation.ExperimentalCoilApi
 import coil3.test.FakeImageLoaderEngine
 import com.cinemasub.app.data.AppDatabase
+import com.cinemasub.app.data.FileDetailsReader
 import com.cinemasub.app.data.SettingsRepository
 import com.cinemasub.app.data.SubtitleRepository
 import com.cinemasub.app.data.TmdbClient
@@ -77,6 +78,9 @@ object Sel {
     const val LOCKED_HINT = "Gesperrt"
     const val PLAYER_ERROR = "Datei kann nicht gelesen werden"
     const val MENU_LAST_ITEM = "Aus Liste entfernen"
+    const val MENU_DETAILS = "Dateidetails"
+    const val DETAILS_OPEN_WITH = "Öffnen mit…"
+    const val DETAILS_UNREADABLE = "kann nicht mehr gelesen werden"
     const val MENU_CARD = "Chihiros Reise ins Zauberland"
     const val HOME_FIRST_CARD = "Mein Nachbar Totoro"
     const val HOME_EMPTY = "Noch keine Untertitel"
@@ -175,7 +179,7 @@ abstract class ScreenshotHarness(private val device: String, private val qualifi
     // --- Screens ---
 
     protected fun showHome() = rule.setContent {
-        CinemaTheme { HomeScreen(viewModel { HomeViewModel(repo) }, onOpen = {}, onFind = {}, onSettings = {}) }
+        CinemaTheme { HomeScreen(viewModel { HomeViewModel(repo, FileDetailsReader(RuntimeEnvironment.getApplication())) }, onOpen = {}, onFind = {}, onSettings = {}) }
     }
 
     /** Die Suche läuft über den zustandslosen [SearchScreen] mit festem Zustand (kein Netzwerk, keine API-Keys nötig). */

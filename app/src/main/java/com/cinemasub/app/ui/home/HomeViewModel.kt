@@ -3,6 +3,8 @@ package com.cinemasub.app.ui.home
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.cinemasub.app.data.FileDetails
+import com.cinemasub.app.data.FileDetailsReader
 import com.cinemasub.app.data.LibraryFilter
 import com.cinemasub.app.data.LibraryQuery
 import com.cinemasub.app.data.SeriesGrouping
@@ -24,7 +26,7 @@ import kotlinx.coroutines.launch
 import org.koin.core.annotation.KoinViewModel
 
 @KoinViewModel
-class HomeViewModel(private val repo: SubtitleRepository) : ViewModel() {
+class HomeViewModel(private val repo: SubtitleRepository, private val detailsReader: FileDetailsReader) : ViewModel() {
     /** Alle Dateien; `null`, solange Room noch nicht geantwortet hat (H-F1: kein Leer-Zustand beim Start). */
     val files: StateFlow<List<SubtitleFile>?> =
         repo.files.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
@@ -180,8 +182,31 @@ class HomeViewModel(private val repo: SubtitleRepository) : ViewModel() {
         viewModelScope.launch { repo.setLanguage(file.id, code) }
     }
 
+    // Dateidetails (Sheet): Datei sofort, Angaben nach dem Lesen im Hintergrund
+    private val _details = MutableStateFlow<DetailsSheetState?>(null)
+    val details: StateFlow<DetailsSheetState?> = _details
+
+    fun showDetails(file: SubtitleFile) {
+        _details.value = DetailsSheetState(file, null)
+        viewModelScope.launch {
+            val read = detailsReader.read(file)
+            _details.value = _details.value?.takeIf { it.file.id == file.id }?.copy(details = read) ?: return@launch
+        }
+    }
+
+    fun hideDetails() { _details.value = null }
+
+    /** „Öffnen mit…“ fand keine passende App. Das Sheet schließt, sonst läge die Snackbar verdeckt darunter. */
+    fun noAppToOpen() {
+        _details.value = null
+        _messages.trySend(HomeMessage.NoAppToOpen)
+    }
+
     private companion object {
         /** Obergrenze für das Warten auf TMDB nach einem Import. */
         const val LOOKUP_TIMEOUT_MS = 5_000L
     }
 }
+
+/** Offenes Sheet „Dateidetails“; [details] ist `null`, solange gelesen wird. */
+data class DetailsSheetState(val file: SubtitleFile, val details: FileDetails?)

@@ -4,7 +4,9 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.longClick
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import com.cinemasub.app.ui.CinemaTheme
 import com.cinemasub.app.ui.home.HomeActions
@@ -21,10 +23,11 @@ import com.cinemasub.app.data.SortMode
 import com.cinemasub.app.ui.home.HomeMessage
 import com.cinemasub.app.ui.home.actionLabel
 import com.cinemasub.app.ui.home.text
+import org.junit.Assert.assertFalse
 import org.junit.Assume.assumeFalse
 import org.junit.Test
 
-/** Home: lädt, leer, Liste, Serie aufgeklappt, Kontextmenü, Snackbar nach dem Import. */
+/** Home: lädt, leer, Liste, Serie aufgeklappt, Kontextmenü, Dateidetails, Snackbar nach dem Import. */
 class HomeScreenshotTest(device: String, qualifiers: String) : ScreenshotHarness(device, qualifiers) {
 
     private fun showHomeWithList() {
@@ -92,5 +95,31 @@ class HomeScreenshotTest(device: String, qualifiers: String) : ScreenshotHarness
         }
         settle { exists(hasText("Ändern")) }
         capture("home-snackbar-erkannt")
+    }
+
+    /** Öffnet über das Kontextmenü der Karte [cardText] das Sheet „Dateidetails“ und wartet, bis [until] gilt. */
+    private fun openDetails(cardText: String, until: () -> Boolean) {
+        showHomeWithList()
+        val card = hasText(cardText, substring = true)
+        scrollTo(card)
+        rule.onAllNodes(card)[0].performTouchInput { longClick() }
+        settle { exists(hasText(Sel.MENU_DETAILS)) }
+        // Im Querformat liegt der Eintrag unter dem Bildrand des Menüs: Klick über die Semantik statt per Touch
+        rule.onNode(hasText(Sel.MENU_DETAILS) and hasClickAction()).performSemanticsAction(SemanticsActions.OnClick)
+        settle(until)
+    }
+
+    @Test
+    fun homeDetails() {
+        openDetails(Sel.HOME_FIRST_CARD) { exists(hasText(Sel.DETAILS_OPEN_WITH)) }
+        capture("home-dateidetails")
+    }
+
+    @Test
+    fun homeDetailsUnreadable() {
+        // Hinter „Chihiro“ liegt keine lesbare Datei: Hinweis statt Werte, kein „Öffnen mit…“
+        openDetails(Sel.MENU_CARD) { exists(hasText(Sel.DETAILS_UNREADABLE, substring = true)) }
+        assertFalse(exists(hasText(Sel.DETAILS_OPEN_WITH)))
+        capture("home-dateidetails-unlesbar")
     }
 }

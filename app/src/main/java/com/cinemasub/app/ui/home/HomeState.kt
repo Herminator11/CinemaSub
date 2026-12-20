@@ -47,6 +47,7 @@ class FileActions(
     val onRefreshPoster: (SubtitleFile) -> Unit = {},
     val onEditPosterQuery: (SubtitleFile) -> Unit = {},
     val onLanguage: (SubtitleFile, String?) -> Unit = { _, _ -> },
+    val onDetails: (SubtitleFile) -> Unit = {},
     val onReset: (SubtitleFile) -> Unit = {},
     val onDelete: (SubtitleFile) -> Unit = {},
 )
