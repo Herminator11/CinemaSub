@@ -32,7 +32,7 @@ sealed interface FileLocation {
     data class Device(val primary: Boolean, val folder: String) : FileLocation
     /** Downloads-Anbieter ohne bekannten Ordner. */
     data object Downloads : FileLocation
-    /** Von SubDL heruntergeladen, im App-Speicher (`filesDir/subtitles`). */
+    /** Im App-Speicher (`filesDir/subtitles`): von SubDL heruntergeladen oder per „Öffnen mit“/„Teilen“ kopiert. */
     data object AppStorage : FileLocation
     /** Alles andere: Anbietername, Authority oder Pfad. */
     data class Other(val label: String) : FileLocation

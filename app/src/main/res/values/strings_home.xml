@@ -104,7 +104,7 @@
     <string name="home_details_loc_external">SD-Karte / USB</string>
     <string name="home_details_loc_separator">" › "</string>
     <string name="home_details_loc_downloads">Downloads</string>
-    <string name="home_details_loc_app">App-Speicher (heruntergeladen)</string>
+    <string name="home_details_loc_app">App-Speicher (Kopie in CinemaSub)</string>
     <string name="home_details_movie">Film</string>
     <string name="home_details_series">Serie</string>
     <plurals name="home_details_cue_count">

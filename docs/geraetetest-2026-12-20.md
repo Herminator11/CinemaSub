@@ -43,3 +43,11 @@ Backup vorher: `cinemasub-sicherung-2026-12-20 (1).zip` aus der echten App (10:1
 
 - Tab „Darstellung“: Farbe und Größe wirken sofort auf den echten Untertitel; „Darstellung zurücksetzen“ bringt Farbe und Titelgröße (40) zurück (E2). Querformat: Sheet scrollt, Untertitel bleibt sichtbar.
 - **Behoben:** „Darstellung“ brach im Hochformat (411 dp) in zwei Zeilen um. Die Tabs nutzen jetzt den Inhalt-Parameter ohne 16 dp Innenabstand; auf dem Gerät geprüft.
+
+## Dateifunktionen (nur Neues)
+
+- Poster-Zuordnung: `gibberish.srt` → Film „Gibberish“ (2025), Zufallsname → kein Titel. Die Datei enthält keinen Titel; Zuordnung bleibt namensabhängig, Korrektur jetzt über die Snackbar.
+- „Öffnen mit“ von außen: CinemaSub Dev erscheint für .srt (MediaStore meldet `application/x-subrip`). Import einer frischen Datei → Snackbar „Kein passender Titel gefunden · Titel suchen“; dieselbe Datei erneut → kein Duplikat.
+- Dateidetails: Ort, Größe (45,4 kB), 639 Einträge, Länge 00:31:14, Datum stimmen; „Öffnen mit…“ öffnet die Systemauswahl (FileProvider für Kopien).
+- **Behoben:** CinemaSub bot sich in der eigenen Auswahl selbst an (jetzt ausgeschlossen); Ort „App-Speicher (heruntergeladen)“ heißt jetzt „App-Speicher (Kopie in CinemaSub)“, weil dort auch Kopien aus „Öffnen mit“ liegen.
+- Haptik bei Halten für 2× nur von Hand prüfbar.

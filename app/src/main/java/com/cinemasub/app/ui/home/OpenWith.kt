@@ -1,11 +1,13 @@
 package com.cinemasub.app.ui.home
 
 import android.content.ActivityNotFoundException
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import androidx.core.content.FileProvider
 import androidx.core.net.toUri
+import com.cinemasub.app.MainActivity
 import com.cinemasub.app.R
 import com.cinemasub.app.data.FileDetailsFormat
 import com.cinemasub.app.data.SubtitleFile
@@ -22,7 +24,10 @@ internal fun openWith(context: Context, file: SubtitleFile): Boolean {
         .setDataAndType(uri, FileDetailsFormat.mimeType(file.name))
         .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     return try {
-        context.startActivity(Intent.createChooser(view, context.getString(R.string.home_details_chooser)))
+        val chooser = Intent.createChooser(view, context.getString(R.string.home_details_chooser))
+            // CinemaSub selbst nicht anbieten: Es würde die Datei nur erneut importieren
+            .putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS, arrayOf(ComponentName(context, MainActivity::class.java)))
+        context.startActivity(chooser)
         true
     } catch (_: ActivityNotFoundException) {
         false
