@@ -19,6 +19,58 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+
+            <!--
+                „Öffnen mit“ und „Teilen“ für Untertiteldateien (.srt, .vtt; mehr liest SubtitleParsers nicht).
+                MIME-Typen:
+                - application/x-subrip: Androids eigene Endungstabelle (MimeTypeMap, MediaPlayer.MEDIA_MIMETYPE_TEXT_SUBRIP)
+                  und Apache mime.types; das liefern MediaStore, „Eigene Dateien“ und Downloads für .srt.
+                - text/x-subrip, application/x-subtitle: ältere Dateimanager und Messenger.
+                - text/vtt: IANA-Typ für WebVTT, ebenfalls in MimeTypeMap.
+                Bewusst nicht text/plain, application/octet-stream oder */* allein: Dann stünde CinemaSub bei jeder
+                Textdatei bzw. jeder unbekannten Datei in der Auswahl. Nur content:, file:// ist seit Android 7 tabu.
+            -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="content" />
+                <data android:mimeType="application/x-subrip" />
+                <data android:mimeType="text/x-subrip" />
+                <data android:mimeType="application/x-subtitle" />
+                <data android:mimeType="text/vtt" />
+            </intent-filter>
+
+            <!--
+                Viele Quellen kennen .srt nicht und melden application/octet-stream oder text/plain. Für diese Fälle
+                greifen wir nur, wenn der Pfad der content:-URI auf .srt/.vtt endet (FileProvider mit Dateinamen im Pfad,
+                z. B. Messenger und Dateimanager). Mehrere Muster, weil pathPattern nicht gierig nach dem letzten Punkt sucht.
+                Teilen (SEND) hat keine URI zum Abgleichen und bleibt deshalb bei den echten Untertitel-Typen unten.
+            -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="content" />
+                <data android:host="*" />
+                <data android:mimeType="application/octet-stream" />
+                <data android:mimeType="text/plain" />
+                <data android:pathPattern=".*\\.srt" />
+                <data android:pathPattern=".*\\..*\\.srt" />
+                <data android:pathPattern=".*\\..*\\..*\\.srt" />
+                <data android:pathPattern=".*\\..*\\..*\\..*\\.srt" />
+                <data android:pathPattern=".*\\.vtt" />
+                <data android:pathPattern=".*\\..*\\.vtt" />
+                <data android:pathPattern=".*\\..*\\..*\\.vtt" />
+                <data android:pathPattern=".*\\..*\\..*\\..*\\.vtt" />
+            </intent-filter>
+
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="application/x-subrip" />
+                <data android:mimeType="text/x-subrip" />
+                <data android:mimeType="application/x-subtitle" />
+                <data android:mimeType="text/vtt" />
+            </intent-filter>
         </activity>
     </application>
 </manifest>

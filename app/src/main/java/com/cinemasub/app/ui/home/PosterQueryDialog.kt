@@ -14,10 +14,13 @@ import androidx.compose.ui.res.stringResource
 import com.cinemasub.app.R
 import com.cinemasub.app.data.SubtitleFile
 
+/** Auftrag für [PosterQueryDialog]; ohne [initialQuery] steht der zugeordnete Titel bzw. der Dateiname im Feld. */
+internal data class PosterQueryRequest(val file: SubtitleFile, val initialQuery: String? = null)
+
 /** Dialog „Film oder Serie suchen“: Suchbegriff für das Poster selbst eingeben (Feld mit Beschriftung, H-A8). */
 @Composable
-internal fun PosterQueryDialog(f: SubtitleFile, onSearch: (String) -> Unit, onDismiss: () -> Unit) {
-    var query by remember(f.id) { mutableStateOf(f.mediaTitle ?: f.name.substringBeforeLast('.')) }
+internal fun PosterQueryDialog(f: SubtitleFile, initialQuery: String?, onSearch: (String) -> Unit, onDismiss: () -> Unit) {
+    var query by remember(f.id, initialQuery) { mutableStateOf(initialQuery ?: f.mediaTitle ?: f.name.substringBeforeLast('.')) }
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = MaterialTheme.colorScheme.surface,

@@ -39,10 +39,14 @@ class AppModule {
     fun provideSettingsRepository(context: Context): SettingsRepository = SettingsRepository(context)
 
     @Single
-    fun provideSubtitleRepository(context: Context, db: AppDatabase, settings: SettingsRepository): SubtitleRepository =
-        SubtitleRepository(context, db.subtitleFileDao(), settings)
+    fun provideSubtitleRepository(context: Context, db: AppDatabase, settings: SettingsRepository, titles: TitleSearch): SubtitleRepository =
+        SubtitleRepository(context, db.subtitleFileDao(), settings, titles)
 
     // Netzwerkquellen der Suche als Schnittstellen, damit Tests Fakes einsetzen können
+    /** Briefkasten für Dateien aus „Öffnen mit“/„Teilen“ zwischen MainActivity und Bibliothek. */
+    @Single
+    fun provideIncomingFiles(): IncomingFiles = IncomingFiles()
+
     @Single
     fun provideTitleSearch(): TitleSearch = TmdbClient
 

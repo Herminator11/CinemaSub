@@ -5,10 +5,13 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.cinemasub.app.data.LibraryFilter
 import com.cinemasub.app.data.LibraryQuery
+import com.cinemasub.app.data.SeriesGrouping
 import com.cinemasub.app.data.SortMode
 import com.cinemasub.app.data.SubtitleFile
 import com.cinemasub.app.data.SubtitleRepository
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -88,12 +91,14 @@ class HomeViewModel(private val repo: SubtitleRepository) : ViewModel() {
     fun import(uri: Uri) {
         viewModelScope.launch {
             _importing.value = true
-            val started = System.currentTimeMillis()
             val message = try {
-                val file = repo.import(uri)
-                val title = file.mediaTitle ?: file.name
-                // Eine schon vorhandene Datei liefert das Repository unverändert zurück (älterer Zeitstempel).
-                if (file.createdAt < started) HomeMessage.AlreadyInLibrary(title) else HomeMessage.Added(title)
+                val outcome = repo.import(uri)
+                val file = outcome.file
+                when {
+                    !outcome.isNew -> HomeMessage.AlreadyInLibrary(file.mediaTitle ?: file.name)
+                    outcome.lookup == null -> HomeMessage.Added(file.name)
+                    else -> recognition(file, outcome.lookup)
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (_: IllegalArgumentException) {
@@ -104,6 +109,29 @@ class HomeViewModel(private val repo: SubtitleRepository) : ViewModel() {
                 _importing.value = false
             }
             _messages.send(message)
+        }
+    }
+
+    /**
+     * Wartet kurz auf die Titelzuordnung (die Ladeanzeige bleibt so lange sichtbar). Dauert es länger, bleibt es bei
+     * „Hinzugefügt“, und die Suche läuft im App-Scope des Repositorys weiter.
+     */
+    private suspend fun recognition(file: SubtitleFile, lookup: Deferred<SubtitleRepository.LookupResult>): HomeMessage {
+        val result = try {
+            withTimeoutOrNull(LOOKUP_TIMEOUT_MS) { lookup.await() }
+        } catch (e: CancellationException) {
+            if (!lookup.isCancelled) throw e
+            null
+        } catch (_: Exception) {
+            null // Die Datei ist schon in der Bibliothek; ein Fehler der Zuordnung ist kein Importfehler
+        }
+        return when (result) {
+            SubtitleRepository.LookupResult.MATCHED -> repo.get(file.id)?.let { matched ->
+                val episode = SeriesGrouping.episodeOf(matched)?.label?.takeIf { matched.mediaType == "tv" }
+                HomeMessage.Recognized(matched, matched.mediaTitle ?: matched.name, matched.releaseYear, episode)
+            } ?: HomeMessage.Added(file.name)
+            SubtitleRepository.LookupResult.NO_MATCH -> HomeMessage.Unrecognized(file)
+            SubtitleRepository.LookupResult.OFFLINE, null -> HomeMessage.Added(file.name)
         }
     }
 
@@ -150,5 +178,10 @@ class HomeViewModel(private val repo: SubtitleRepository) : ViewModel() {
 
     fun setLanguage(file: SubtitleFile, code: String?) {
         viewModelScope.launch { repo.setLanguage(file.id, code) }
+    }
+
+    private companion object {
+        /** Obergrenze für das Warten auf TMDB nach einem Import. */
+        const val LOOKUP_TIMEOUT_MS = 5_000L
     }
 }

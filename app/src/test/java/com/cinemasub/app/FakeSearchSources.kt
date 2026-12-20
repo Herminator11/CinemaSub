@@ -12,7 +12,7 @@ class FakeTitleSearch(
     var error: Exception? = null,
 ) : TitleSearch {
     val queries = mutableListOf<String>()
-    override val isConfigured = true
+    override var isConfigured = true
     override suspend fun searchTitles(query: String): List<TmdbMatch> {
         queries += query
         error?.let { throw it }

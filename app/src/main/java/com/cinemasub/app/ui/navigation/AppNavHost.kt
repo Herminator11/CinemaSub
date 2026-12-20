@@ -4,6 +4,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.lifecycle.Lifecycle
 import androidx.navigation.NavBackStackEntry
@@ -19,6 +20,9 @@ import com.cinemasub.app.ui.search.FindSubtitlesScreen
 import com.cinemasub.app.ui.search.FindSubtitlesViewModel
 import com.cinemasub.app.ui.settings.SettingsScreen
 import com.cinemasub.app.ui.settings.SettingsViewModel
+import com.cinemasub.app.IncomingFiles
+import kotlinx.coroutines.flow.filterNotNull
+import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 
 /**
@@ -33,7 +37,11 @@ private const val FADE_MS = 150
  * Die BackHandler der Screens liegen unter dem NavHost und haben deshalb Vorrang vor dem Zurück der Navigation.
  */
 @Composable
-fun AppNavHost(navController: NavHostController = rememberNavController()) {
+fun AppNavHost(navController: NavHostController = rememberNavController(), incoming: IncomingFiles = koinInject()) {
+    // „Öffnen mit“/„Teilen“: zur Bibliothek wechseln (auch aus dem Player); dort wird importiert
+    LaunchedEffect(navController, incoming) {
+        incoming.pending.filterNotNull().collect { navController.backToHome() }
+    }
     NavHost(
         navController = navController,
         startDestination = Home,
@@ -45,6 +53,9 @@ fun AppNavHost(navController: NavHostController = rememberNavController()) {
     ) {
         composable<Home> { entry ->
             val vm: HomeViewModel = koinViewModel()
+            LaunchedEffect(vm, incoming) {
+                incoming.pending.filterNotNull().collect { uri -> if (incoming.consume(uri)) vm.import(uri) }
+            }
             HomeScreen(
                 vm,
                 onOpen = { id -> if (entry.isResumed()) navController.openPlayer(id) },

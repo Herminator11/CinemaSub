@@ -35,8 +35,23 @@ fun HomeScreen(vm: HomeViewModel, onOpen: (String) -> Unit, onFind: () -> Unit, 
 
     val snackbar = remember { SnackbarHostState() }
     val resources = LocalResources.current
+    var posterQuery by remember { mutableStateOf<PosterQueryRequest?>(null) }
     LaunchedEffect(vm) {
-        vm.messages.collect { snackbar.showSnackbar(it.text(resources)) }
+        vm.messages.collect { message ->
+            val action = message.actionLabel(resources)
+            if (action == null) {
+                snackbar.showSnackbar(message.text(resources))
+                return@collect
+            }
+            val result = snackbar.showSnackbar(message.text(resources), actionLabel = action, duration = SnackbarDuration.Long)
+            if (result != SnackbarResult.ActionPerformed) return@collect
+            // Beide Aktionen öffnen die manuelle Titelsuche: „Ändern“ mit dem erkannten Titel, „Titel suchen“ leer
+            when (message) {
+                is HomeMessage.Recognized -> posterQuery = PosterQueryRequest(message.file)
+                is HomeMessage.Unrecognized -> posterQuery = PosterQueryRequest(message.file, initialQuery = "")
+                else -> Unit
+            }
+        }
     }
     LaunchedEffect(undo) {
         undo?.let { event ->
@@ -56,7 +71,6 @@ fun HomeScreen(vm: HomeViewModel, onOpen: (String) -> Unit, onFind: () -> Unit, 
         videoFor = null
         if (video != null && sub != null) playWithSubtitle(context, video, sub)
     }
-    var posterQueryFor by remember { mutableStateOf<SubtitleFile?>(null) }
 
     val actions = remember(vm, onOpen, onFind, onSettings) {
         HomeActions(
@@ -67,7 +81,7 @@ fun HomeScreen(vm: HomeViewModel, onOpen: (String) -> Unit, onFind: () -> Unit, 
             file = FileActions(
                 onPlayVideo = { videoFor = it; videoPicker.launch(arrayOf("video/*")) },
                 onRefreshPoster = { vm.refreshPoster(it) },
-                onEditPosterQuery = { posterQueryFor = it },
+                onEditPosterQuery = { posterQuery = PosterQueryRequest(it) },
                 onLanguage = vm::setLanguage,
                 onReset = vm::reset,
                 onDelete = vm::delete,
@@ -84,7 +98,8 @@ fun HomeScreen(vm: HomeViewModel, onOpen: (String) -> Unit, onFind: () -> Unit, 
         snackbar = snackbar,
     )
 
-    posterQueryFor?.let { f ->
-        PosterQueryDialog(f, onSearch = { vm.refreshPoster(f, it) }, onDismiss = { posterQueryFor = null })
+    posterQuery?.let { request ->
+        val f = request.file
+        PosterQueryDialog(f, request.initialQuery, onSearch = { vm.refreshPoster(f, it) }, onDismiss = { posterQuery = null })
     }
 }

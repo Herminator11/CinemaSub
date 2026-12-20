@@ -84,6 +84,11 @@
     <!-- Meldungen (Snackbar) -->
     <string name="home_undo">Rückgängig</string>
     <string name="home_msg_added">„%1$s“ hinzugefügt</string>
+    <string name="home_msg_recognized">Als „%1$s“ (%2$s) erkannt</string>
+    <string name="home_msg_recognized_no_year">Als „%1$s“ erkannt</string>
+    <string name="home_msg_unrecognized">Kein passender Titel gefunden</string>
+    <string name="home_action_change">Ändern</string>
+    <string name="home_action_find_title">Titel suchen</string>
     <string name="home_msg_duplicate">„%1$s“ ist schon in der Liste</string>
     <string name="home_msg_import_empty">Keine Untertitel in der Datei gefunden.</string>
     <string name="home_msg_import_failed">Die Datei konnte nicht gelesen werden.</string>
