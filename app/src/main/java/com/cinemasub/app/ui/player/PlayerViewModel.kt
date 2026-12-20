@@ -207,6 +207,7 @@ class PlayerViewModel(private val repo: SubtitleRepository, private val fileId: 
         repo.settings.resetAppearance()
         setFontSize(settings.value.defaultFontSize)
     }
+
     fun setBrightness(percent: Int) { _brightness.value = percent.coerceIn(1, 100) }
     fun setKeepScreenOn(on: Boolean) { _keepScreenOn.value = on }
 

@@ -58,7 +58,6 @@ internal fun PlayerSheet(
     state: PlayerUiState,
     actions: PlayerActions,
     maxHeight: Dp,
-    compact: Boolean,
     onHeightChange: (Int) -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -92,7 +91,7 @@ internal fun PlayerSheet(
             when (tab) {
                 PlayerSheetTab.SPEED -> SpeedTab(state.speed, onPick = { actions.setSpeed(it); onDismiss() })
                 PlayerSheetTab.SYNC -> SyncTab(state, actions)
-                PlayerSheetTab.APPEARANCE -> AppearanceTab(state, actions, compact)
+                PlayerSheetTab.APPEARANCE -> AppearanceTab(state, actions)
             }
         }
     }

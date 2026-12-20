@@ -45,8 +45,6 @@ import com.cinemasub.app.ui.theme.PlayerColors
 object AppearancePickerDefaults {
     /** Feste Höhe der Vorschau, damit die Auswahl darunter beim Umschalten der Position nicht springt (S-F6). */
     val PreviewHeight = 140.dp
-    /** Im Querformat-Sheet ist wenig Platz; der echte Untertitel bleibt darüber sichtbar. */
-    val PreviewHeightCompact = 96.dp
     /** Schriftgröße ändert sich in Schritten von 4 sp (wie bisher im Sync-Panel). */
     const val FONT_STEP = 4
 }
@@ -76,11 +74,13 @@ fun AppearancePicker(
     onFontSize: ((Int) -> Unit)? = null,
     fontSizeRange: IntRange = 24..80,
     canReset: Boolean = appearance != SubtitleAppearance.DEFAULT,
+    /** Im Player-Sheet aus: Der echte Untertitel darüber zeigt die Änderung in echter Größe und Position. */
+    showPreview: Boolean = true,
     previewHeight: Dp = AppearancePickerDefaults.PreviewHeight,
     previewText: String = stringResource(R.string.appearance_preview_text),
 ) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        AppearancePreview(previewText, appearance, fontSize, previewHeight)
+        if (showPreview) AppearancePreview(previewText, appearance, fontSize, previewHeight)
         if (onFontSize != null) FontSizeRow(fontSize, fontSizeRange, onFontSize)
         PickerLabel(R.string.appearance_font)
         Choice(SubtitleFont.entries.toList(), appearance.font, { it.label }) { onChange(appearance.copy(font = it)) }
